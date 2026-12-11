@@ -1,0 +1,35 @@
+# Calendar Core
+
+Status: Design initiation — 2026-12-11
+
+## Purpose
+
+Calendar Core is a project-independent foundation for representing and processing calendar and time information. It supports dated calendars, appointment and reservation systems, training schedules, recurring weekly plans, and future applications without belonging to any one of them.
+
+## Boundaries
+
+- Calendar Core owns reusable calendar/time semantics and computation contracts, not any application's business workflow.
+- No dependency on Scheduler, DNA, Member-Manager, 168 Planner, specific UI, authentication provider, database, or external calendar service.
+- Scheduler is an appointment coordination tool and a possible future consumer/reference. Its development and integration are on hold per Owner decision; no changes to its code or deployment are authorized by this initiative.
+- DNA Training and 168 Planner are potential consumers, not prerequisites or owners of the core. Existing 168 Planner deployment can proceed independently.
+- Integrations, storage, user identity, access policy, booking lifecycle, capacity/atomic reservation, notifications, and presentation belong to separate adapters or applications.
+
+## Initial design scope
+
+- Distinguish instant, civil date, local time, zoned datetime, duration, interval and weekly template.
+- Define interval boundaries, overlap, union/subtraction and availability computations.
+- Define recurrence and exceptions, all-day events, time-zone and DST policies, calendar projections and slot generation.
+- Keep external identifiers opaque and preserve provenance at integration boundaries.
+- Evaluate interoperability with iCalendar and relevant standards, specifying supported subsets and test vectors.
+- Decide language, package/API contracts and storage boundaries based on independent consumer needs; do not assume a central service or shared database.
+
+## Documentation
+
+Use PDM for canonical specifications and verification plans. Work should establish a domain model, explicit invariants, contracts, test vectors and staged implementation plan before selecting a runtime architecture.
+
+Repository references (read-only):
+- https://github.com/Period-Inc/scheduler
+- https://github.com/Period-Inc/168-Planner
+- https://github.com/BNI-Chiba-Central/Library
+- https://github.com/Period-Labs/Project-Documentation-Model
+
