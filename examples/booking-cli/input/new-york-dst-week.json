@@ -1,0 +1,17 @@
+{
+  "practitioner": {
+    "name": "Example Night Desk (fictional)",
+    "timezone": "America/New_York",
+    "hours": {
+      "SU": [["01:00", "04:00"]],
+      "MO": [["09:00", "11:00"]]
+    },
+    "service_minutes": 60,
+    "buffer_minutes": 0,
+    "slot_interval_minutes": 60
+  },
+  "bookings": [],
+  "closed_dates": [],
+  "week_of": "2026-03-10",
+  "week_starts_on": "SU"
+}

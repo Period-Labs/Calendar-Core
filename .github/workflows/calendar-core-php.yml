@@ -1,0 +1,25 @@
+name: Calendar Core PHP reference implementation
+on:
+  push:
+    paths: ['implementations/php/**', 'conformance/**', 'examples/booking-cli/**', '.github/workflows/calendar-core-php.yml']
+  pull_request:
+    paths: ['implementations/php/**', 'conformance/**', 'examples/booking-cli/**', '.github/workflows/calendar-core-php.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint
+        run: find implementations/php examples/booking-cli -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Conformance vectors, unit/property tests, examples
+        run: php implementations/php/tests/run.php

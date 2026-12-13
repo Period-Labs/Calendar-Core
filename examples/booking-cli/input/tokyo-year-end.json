@@ -1,0 +1,27 @@
+{
+  "practitioner": {
+    "name": "Example Studio (fictional)",
+    "timezone": "Asia/Tokyo",
+    "hours": {
+      "MO": [["10:00", "12:00"]],
+      "TU": [["10:00", "12:00"]],
+      "WE": [["10:00", "12:00"], ["20:00", "01:00"]],
+      "TH": [["10:00", "12:00"]],
+      "FR": [["10:00", "12:00"]]
+    },
+    "service_minutes": 60,
+    "buffer_minutes": 15,
+    "slot_interval_minutes": 30
+  },
+  "bookings": [
+    {"ref": "bk-1001", "starts": "2026-12-29T10:30:00+09:00", "minutes": 60},
+    {"ref": "bk-1002", "starts": "2026-12-30T21:00:00+09:00", "minutes": 60},
+    {"ref": "bk-1003", "starts": "2026-12-30T21:30:00+09:00", "minutes": 60}
+  ],
+  "closed_dates": [
+    {"date": "2026-12-31", "reason": "year-end closure"},
+    {"date": "2027-01-01", "reason": "new year closure"}
+  ],
+  "week_of": "2026-12-30",
+  "week_starts_on": "MO"
+}

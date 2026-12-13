@@ -1,0 +1,68 @@
+{
+  "suite": "availability",
+  "contract": "calendar-core-io/0.1",
+  "tzdata_sensitive": true,
+  "cases": [
+    {"id": "busy-with-buffer-and-slots", "description": "Slots are aligned from each open window start; 01:45Z is free but off-grid, so no slot starts there", "operation": "availability.compute",
+     "input": {"zone": "Asia/Tokyo", "range": {"start": "2026-12-14", "end": "2026-12-15"},
+       "weekly": [{"weekday": "MO", "start": "09:00", "end": "12:00"}, {"weekday": "MO", "start": "13:00", "end": "17:00"}],
+       "busy": [{"start": "2026-12-14T01:00:00Z", "end": "2026-12-14T01:30:00Z"}],
+       "buffer_after": "PT15M", "slot_length": "PT30M"},
+     "expect": {"result": {
+       "open": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T03:00:00Z"}, {"start": "2026-12-14T04:00:00Z", "end": "2026-12-14T08:00:00Z"}],
+       "free": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T01:00:00Z"}, {"start": "2026-12-14T01:45:00Z", "end": "2026-12-14T03:00:00Z"}, {"start": "2026-12-14T04:00:00Z", "end": "2026-12-14T08:00:00Z"}],
+       "slots": [
+         {"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T00:30:00Z"}, {"start": "2026-12-14T00:30:00Z", "end": "2026-12-14T01:00:00Z"},
+         {"start": "2026-12-14T02:00:00Z", "end": "2026-12-14T02:30:00Z"}, {"start": "2026-12-14T02:30:00Z", "end": "2026-12-14T03:00:00Z"},
+         {"start": "2026-12-14T04:00:00Z", "end": "2026-12-14T04:30:00Z"}, {"start": "2026-12-14T04:30:00Z", "end": "2026-12-14T05:00:00Z"},
+         {"start": "2026-12-14T05:00:00Z", "end": "2026-12-14T05:30:00Z"}, {"start": "2026-12-14T05:30:00Z", "end": "2026-12-14T06:00:00Z"},
+         {"start": "2026-12-14T06:00:00Z", "end": "2026-12-14T06:30:00Z"}, {"start": "2026-12-14T06:30:00Z", "end": "2026-12-14T07:00:00Z"},
+         {"start": "2026-12-14T07:00:00Z", "end": "2026-12-14T07:30:00Z"}, {"start": "2026-12-14T07:30:00Z", "end": "2026-12-14T08:00:00Z"}]}}},
+    {"id": "buffer-before-blocks-preceding-slot", "operation": "availability.compute",
+     "input": {"zone": "Asia/Tokyo", "range": {"start": "2026-12-14", "end": "2026-12-15"},
+       "weekly": [{"weekday": "MO", "start": "09:00", "end": "11:00"}],
+       "busy": [{"start": "2026-12-14T01:00:00Z", "end": "2026-12-14T01:30:00Z"}],
+       "buffer_before": "PT10M", "slot_length": "PT30M", "slot_step": "PT15M"},
+     "expect": {"result": {
+       "open": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T02:00:00Z"}],
+       "free": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T00:50:00Z"}, {"start": "2026-12-14T01:30:00Z", "end": "2026-12-14T02:00:00Z"}],
+       "slots": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T00:30:00Z"}, {"start": "2026-12-14T00:15:00Z", "end": "2026-12-14T00:45:00Z"}, {"start": "2026-12-14T01:30:00Z", "end": "2026-12-14T02:00:00Z"}]}}},
+    {"id": "closure-day-removed", "operation": "availability.compute",
+     "input": {"zone": "Asia/Tokyo", "range": {"start": "2026-12-14", "end": "2026-12-16"},
+       "weekly": [{"weekday": "MO", "start": "09:00", "end": "10:00"}, {"weekday": "TU", "start": "09:00", "end": "10:00"}],
+       "closures": [{"date": "2026-12-15", "label": "example closure", "source": "vector"}]},
+     "expect": {"result": {
+       "open": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T01:00:00Z"}],
+       "free": [{"start": "2026-12-14T00:00:00Z", "end": "2026-12-14T01:00:00Z"}],
+       "slots": []}}},
+    {"id": "overnight-window-from-previous-day-is-clipped-to-range", "operation": "availability.compute",
+     "input": {"zone": "Asia/Tokyo", "range": {"start": "2026-12-14", "end": "2026-12-15"},
+       "weekly": [{"weekday": "SU", "start": "22:00", "end": "02:00"}]},
+     "expect": {"result": {
+       "open": [{"start": "2026-12-13T15:00:00Z", "end": "2026-12-13T17:00:00Z"}],
+       "free": [{"start": "2026-12-13T15:00:00Z", "end": "2026-12-13T17:00:00Z"}],
+       "slots": []}}},
+    {"id": "extra-opening-outside-template", "operation": "availability.compute",
+     "input": {"zone": "Asia/Tokyo", "range": {"start": "2026-12-19", "end": "2026-12-20"},
+       "weekly": [],
+       "extra_open": [{"start": "2026-12-19T01:00:00Z", "end": "2026-12-19T02:00:00Z"}],
+       "slot_length": "PT1H"},
+     "expect": {"result": {
+       "open": [{"start": "2026-12-19T01:00:00Z", "end": "2026-12-19T02:00:00Z"}],
+       "free": [{"start": "2026-12-19T01:00:00Z", "end": "2026-12-19T02:00:00Z"}],
+       "slots": [{"start": "2026-12-19T01:00:00Z", "end": "2026-12-19T02:00:00Z"}]}}},
+    {"id": "dst-day-elapsed-slots", "description": "00:00-06:00 on spring-forward day is 5h elapsed; slots step in elapsed time", "operation": "availability.compute",
+     "input": {"zone": "America/New_York", "range": {"start": "2026-03-08", "end": "2026-03-09"},
+       "weekly": [{"weekday": "SU", "start": "00:00", "end": "06:00"}], "slot_length": "PT1H"},
+     "expect": {"result": {
+       "open": [{"start": "2026-03-08T05:00:00Z", "end": "2026-03-08T10:00:00Z"}],
+       "free": [{"start": "2026-03-08T05:00:00Z", "end": "2026-03-08T10:00:00Z"}],
+       "slots": [
+         {"start": "2026-03-08T05:00:00Z", "end": "2026-03-08T06:00:00Z"}, {"start": "2026-03-08T06:00:00Z", "end": "2026-03-08T07:00:00Z"},
+         {"start": "2026-03-08T07:00:00Z", "end": "2026-03-08T08:00:00Z"}, {"start": "2026-03-08T08:00:00Z", "end": "2026-03-08T09:00:00Z"},
+         {"start": "2026-03-08T09:00:00Z", "end": "2026-03-08T10:00:00Z"}]}}},
+    {"id": "zero-slot-length-rejected", "operation": "availability.compute",
+     "input": {"zone": "Asia/Tokyo", "range": {"start": "2026-12-14", "end": "2026-12-15"}, "weekly": [], "slot_length": "PT0S"},
+     "expect": {"error": "invalid_value"}}
+  ]
+}
