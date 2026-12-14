@@ -1,6 +1,6 @@
 # Calendar Core Work Order Index
 
-Updated: 2026-12-13 (JST)
+Updated: 2026-12-14 (JST)
 
 ## 指令受付・実行ルール
 
@@ -9,6 +9,6 @@ Updated: 2026-12-13 (JST)
 
 | Work Order | 対象 | 状態 | 指令 |
 |---|---|---|---|
-| WO-20261211-001 | 独立Calendar Core 基本仕様・公開契約・MVP設計 | 割当済・受領未確認 | [#1](https://github.com/Period-Inc/Calendar-Core/issues/1) |
+| WO-20261211-001 | 独立Calendar Core 基本仕様・公開契約・MVP設計 | MVP実装完了・独立監査REVISE・A修正割当済（受領待ち） | [#1](https://github.com/Period-Labs/Calendar-Core/issues/1) |
 
-個別指令の正本はリンク先 Issue 本文・コメント。Schedulerの開発は保留。既存アプリの変更は禁止。実行ノードは mvvk / calendar-core-A（暫定割当、手動起動・受領待ち）。独立監査はDraft PR提出後に別Actorへ割当。
+個別指令の正本はリンク先 Issue 本文・コメント。Schedulerの開発は保留。既存アプリの変更は禁止。実行ノード: mvvk / labs-cal-A（Executor）、labs-cal-B（独立Evaluator）。MVP [PR #3](https://github.com/Period-Labs/Calendar-Core/pull/3) はDraft・未merge。監査 [REVISE](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7686176080)。[修正指令](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7686182643) に従い A が F1–F5 を修正し、F6–F11 を処置。新SHAの報告後にBが再監査。OwnerのADR採択・統合判定までmerge・配備禁止。
