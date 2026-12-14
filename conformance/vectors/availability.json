@@ -93,6 +93,12 @@
      "expect": {"error": "invalid_value"}},
     {"id": "availability-range-limit", "description": "audit F4 / CC-X-05", "operation": "availability.compute",
      "input": {"zone": "UTC", "range": {"start": "2026-01-01", "end": "2036-01-10"}, "weekly": []},
-     "expect": {"error": "expansion_limit_exceeded"}}
+     "expect": {"error": "expansion_limit_exceeded"}},
+    {"id": "availability-range-3660-days-accepted", "description": "round 2 N1 / CC-X-05: exactly 3660 days is allowed; the leading projection day counts toward the window limit only", "operation": "availability.compute",
+     "input": {"zone": "UTC", "range": {"start": "2026-01-01", "end": "2036-01-09"}, "weekly": []},
+     "expect": {"result": {"open": [], "free": [], "slots": []}}},
+    {"id": "availability-range-starting-at-min-date", "description": "round 2 N1: no leading day exists before 0001-01-01; the projection starts at the range", "operation": "availability.compute",
+     "input": {"zone": "UTC", "range": {"start": "0001-01-01", "end": "0001-01-02"}, "weekly": [{"weekday": "MO", "start": "09:00", "end": "10:00"}]},
+     "expect": {"result": {"open": [{"start": "0001-01-01T09:00:00Z", "end": "0001-01-01T10:00:00Z"}], "free": [{"start": "0001-01-01T09:00:00Z", "end": "0001-01-01T10:00:00Z"}], "slots": []}}}
   ]
 }

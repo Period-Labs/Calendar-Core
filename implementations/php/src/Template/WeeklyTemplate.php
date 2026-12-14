@@ -7,6 +7,7 @@ use Period\CalendarCore\Interval\DateRange;
 use Period\CalendarCore\Interval\Interval;
 use Period\CalendarCore\Interval\IntervalSet;
 use Period\CalendarCore\Limits;
+use Period\CalendarCore\Time\CivilDate;
 use Period\CalendarCore\Time\Instant;
 use Period\CalendarCore\Time\LocalDateTime;
 use Period\CalendarCore\Time\LocalTime;
@@ -33,6 +34,26 @@ final class WeeklyTemplate
     public function project(DateRange $range, ZoneRules $zone, Disambiguation $policy = Disambiguation::COMPATIBLE): IntervalSet
     {
         $this->requireWithinLimits($range);
+        return $this->resolve($range, $zone, $policy);
+    }
+
+    /**
+     * Projection for availability (CC-A-02): $range itself is bounded by CC-X-05 (at most 3660 days), and the
+     * projection additionally starts one day early so windows crossing midnight into the first date are kept.
+     * That leading day counts toward the window limit only, not toward the range limit.
+     */
+    public function projectWithLeadingDay(DateRange $range, ZoneRules $zone, Disambiguation $policy = Disambiguation::COMPATIBLE): IntervalSet
+    {
+        $range->requireAtMostDays(Limits::MAX_RANGE_DAYS, 'Availability');
+        $extended = $range->start->toEpochDay() > CivilDate::of(1, 1, 1)->toEpochDay()
+            ? new DateRange($range->start->plusDays(-1), $range->end)
+            : $range;
+        $this->requireWindowCount($extended);
+        return $this->resolve($extended, $zone, $policy);
+    }
+
+    private function resolve(DateRange $range, ZoneRules $zone, Disambiguation $policy): IntervalSet
+    {
         $out = [];
         foreach ($range->dates() as $date) {
             foreach ($this->windows as $window) {
@@ -56,6 +77,12 @@ final class WeeklyTemplate
     public function requireWithinLimits(DateRange $range): void
     {
         $range->requireAtMostDays(Limits::MAX_RANGE_DAYS, 'Projection');
+        $this->requireWindowCount($range);
+    }
+
+    /** CC-X-05: number of window resolutions over the dates actually projected. */
+    private function requireWindowCount(DateRange $range): void
+    {
         $perWeekday = [];
         foreach ($this->windows as $w) {
             $perWeekday[$w->weekday->name] = ($perWeekday[$w->weekday->name] ?? 0) + 1;

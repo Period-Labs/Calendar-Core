@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Regression and property tests for the independent audit of PR #3 (round 1, findings F1-F11).
+// Regression and property tests for the independent audit of PR #3 (round 1 F1-F11, round 2 N1-N3).
 // Each case names the finding it guards; the language-neutral counterparts are in conformance/vectors.
 
 use Period\CalendarCore\Availability\AvailabilityCalculator;
@@ -177,5 +177,99 @@ return [
     'F10 tzdata evidence names an IANA release' => static function (): void {
         $v = (new SystemZoneRulesProvider())->dataVersion();
         Assert::true((bool) preg_match('/^iana-\d{4}[a-z] \(/', $v), "data version '$v'");
+    },
+    'N1 the 3660-day range limit is the same for weekly.project and availability.compute' => static function (): void {
+        $calc = new AvailabilityCalculator(new SystemZoneRulesProvider());
+        $rules = (new SystemZoneRulesProvider())->forId('UTC');
+        $start = CivilDate::of(2026, 1, 1);
+        $tpl = new WeeklyTemplate([WeeklyWindow::parse(Weekday::WE, '23:00', '01:00')]);
+        foreach ([3660 => null, 3661 => 'expansion_limit_exceeded'] as $days => $expect) {
+            $range = new DateRange($start, $start->plusDays($days));
+            $q = new AvailabilityQuery('UTC', $range, $tpl);
+            if ($expect === null) {
+                Assert::same(522, count($tpl->project($range, $rules)->intervals()), "project $days days");
+                // 522 Wednesdays in range (2026-01-01 is a Thursday); the overnight window of Wed 2025-12-31
+                // (leading projection day) reaches into the range: one extra open interval.
+                Assert::same(523, count($calc->compute($q)->open->intervals()), "availability $days days");
+            } else {
+                Assert::rejects($expect, static fn () => $tpl->project($range, $rules));
+                Assert::rejects($expect, static fn () => $calc->compute($q));
+            }
+        }
+    },
+
+    'N2 Instant to wall clock succeeds exactly when the local date is in 0001..9999 (all zones, both ends)' => static function (): void {
+        $zones = new SystemZoneRulesProvider();
+        $min = Instant::parse('0001-01-01T00:00:00Z')->epochSecond;
+        $max = Instant::parse('9999-12-31T23:59:59Z')->epochSecond;
+        $checked = 0;
+        foreach (\DateTimeZone::listIdentifiers() as $id) {
+            $rules = $zones->forId($id);
+            foreach ([$min, $max] as $end) {
+                $offset = $rules->offsetAt($end);
+                $naive = $end + $offset;
+                $representable = $naive >= $min && $naive <= $max;
+                try {
+                    $z = ZonedDateTime::ofInstant(Instant::ofEpochSecond($end), $rules);
+                    Assert::true($representable, "$id $end accepted");
+                    Assert::same($naive, $z->local->toNaiveEpochSecond(), "$id $end local");
+                } catch (\Period\CalendarCore\CalendarCoreException $e) {
+                    Assert::true(!$representable, "$id $end refused: " . $e->getMessage());
+                    Assert::same('invalid_value', $e->errorCode(), "$id code");
+                    // The first/last representable instant is accepted (offsets are constant this far out).
+                    $edge = $end === $min ? $min - $offset : $max - $offset;
+                    Assert::same($end === $min ? '0001-01-01T00:00:00' : '9999-12-31T23:59:59',
+                        ZonedDateTime::ofInstant(Instant::ofEpochSecond($edge), $rules)->local->toString(), "$id edge");
+                }
+                $checked++;
+            }
+        }
+        Assert::true($checked > 600, "checked $checked zone ends");
+    },
+
+    'N3 on fold days a window differs from its wall-clock set only by repeated readings' => static function (): void {
+        $zones = new SystemZoneRulesProvider();
+        $cases = [
+            ['America/New_York', '2026-11-01', 0, 240],      // fold 01:00-02:00
+            ['Europe/London', '2026-10-25', 0, 180],         // fold 01:00-02:00
+            ['Australia/Lord_Howe', '2026-04-05', 60, 180],  // fold 01:30-02:00
+            ['America/Havana', '2026-11-01', 0, 120],        // fold 00:00-01:00 (midnight)
+            ['America/Santiago', '2026-04-04', 1320, 1440],  // fold 23:00-24:00 (ends at midnight)
+        ];
+        $checked = 0;
+        $differs = 0;
+        foreach ($cases as [$id, $day, $fromMin, $toMin]) {
+            $rules = $zones->forId($id);
+            $date = CivilDate::parse($day);
+            $readings = [];
+            $t0 = DateRange::startOfDay($date, $rules)->epochSecond - 3600;
+            for ($t = $t0; $t < $t0 + 30 * 3600; $t += 60) {
+                $readings[$t] = ZonedDateTime::ofInstant(Instant::ofEpochSecond($t), $rules)->local->toNaiveEpochSecond();
+            }
+            $repeated = array_flip(array_keys(array_filter(array_count_values($readings), static fn ($c) => $c > 1)));
+            $dayNaive = (new LocalDateTime($date, LocalTime::ofSecondOfDay(0)))->toNaiveEpochSecond();
+            for ($s = $fromMin; $s < $toMin; $s += 15) {
+                for ($e = $s + 15; $e <= $toMin; $e += 15) {
+                    $window = WeeklyWindow::parse($date->weekday(), sprintf('%02d:%02d', intdiv($s, 60), $s % 60), sprintf('%02d:%02d', intdiv($e, 60), $e % 60));
+                    foreach ([Disambiguation::COMPATIBLE, Disambiguation::EARLIER, Disambiguation::LATER] as $policy) {
+                        $set = (new WeeklyTemplate([$window]))->project(DateRange::singleDay($date), $rules, $policy);
+                        $label = sprintf('%s %s %d-%d %s', $id, $day, $s, $e, $policy->value);
+                        // CC-W-02a: one contiguous interval between the policy-resolved endpoints.
+                        Assert::same(1, count($set->intervals()), "$label contiguous");
+                        $iv = $set->intervals()[0];
+                        foreach ($readings as $t => $n) {
+                            $inWindow = $n >= $dayNaive + $s * 60 && $n < $dayNaive + $e * 60;
+                            $inResult = $t >= $iv->start->epochSecond && $t < $iv->end->epochSecond;
+                            if ($inWindow !== $inResult) {
+                                Assert::true(isset($repeated[$n]), "$label differs at non-repeated reading t=$t");
+                                $differs++;
+                            }
+                        }
+                        $checked++;
+                    }
+                }
+            }
+        }
+        Assert::true($checked > 500 && $differs > 0, "checked $checked windows, $differs fold minutes differ");
     },
 ];

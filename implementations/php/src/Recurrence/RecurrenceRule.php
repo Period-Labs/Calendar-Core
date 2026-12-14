@@ -86,7 +86,11 @@ final class RecurrenceRule
     {
         for ($period = 0; ; $period++) {
             if ($period >= $maxPeriods) {
-                throw Limits::exceeded("Recurrence scan limit of $maxPeriods periods reached; narrow the window or bound the rule");
+                throw Limits::exceeded(
+                    "Recurrence scan limit of $maxPeriods periods reached, counted from the series start date (CC-X-04); "
+                    . 'a window that ends further than that from the start cannot be reached by narrowing it: '
+                    . 'bound the rule with COUNT/UNTIL or start the series nearer the window'
+                );
             }
             $candidates = $this->period($start, $period);
             if ($candidates === null) {

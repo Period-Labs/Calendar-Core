@@ -80,6 +80,21 @@
      "expect": {"result": {"intervals": [{"start": "2011-12-30T08:00:00Z", "end": "2011-12-30T10:00:00Z"}]}}},
     {"id": "reject-policy-refuses-gap-endpoint", "description": "CC-W-02: reject keeps refusing nonexistent endpoints", "operation": "weekly.project",
      "input": {"zone": "America/New_York", "range": {"start": "2026-03-08", "end": "2026-03-09"}, "disambiguation": "reject", "windows": [{"weekday": "SU", "start": "02:30", "end": "04:00"}]},
-     "expect": {"error": "nonexistent_local_time"}}
+     "expect": {"error": "nonexistent_local_time"}},
+    {"id": "projection-range-3661-days-rejected", "description": "round 2 N1 / CC-X-05: one day over the 3660-day range limit", "operation": "weekly.project",
+     "input": {"zone": "UTC", "range": {"start": "2026-01-01", "end": "2036-01-10"}, "windows": []},
+     "expect": {"error": "expansion_limit_exceeded"}},
+    {"id": "fold-day-window-ending-in-fold-misses-repeat", "description": "round 2 N3 / CC-W-02a: 00:00-01:30 on fall-back day; end 01:30 resolves to the first reading (EDT), so the repeated 01:00-01:30 EST is not included", "operation": "weekly.project",
+     "input": {"zone": "America/New_York", "range": {"start": "2026-11-01", "end": "2026-11-02"}, "windows": [{"weekday": "SU", "start": "00:00", "end": "01:30"}]},
+     "expect": {"result": {"intervals": [{"start": "2026-11-01T04:00:00Z", "end": "2026-11-01T05:30:00Z"}]}}},
+    {"id": "fold-day-later-end-adds-out-of-window-time", "description": "round 2 N3 / CC-W-02a: with later, end 01:00 resolves to 06:00Z, so 01:00-02:00 EDT (wall-clock outside the window) is included", "operation": "weekly.project",
+     "input": {"zone": "America/New_York", "range": {"start": "2026-11-01", "end": "2026-11-02"}, "windows": [{"weekday": "SU", "start": "00:00", "end": "01:00"}], "disambiguation": "later"},
+     "expect": {"result": {"intervals": [{"start": "2026-11-01T04:00:00Z", "end": "2026-11-01T06:00:00Z"}]}}},
+    {"id": "fold-day-window-starting-in-fold-spans-repeat", "description": "round 2 N3 / CC-W-02a: 01:30-03:00; start is the first reading (EDT), so the interval also contains the repeated 01:00-01:30 EST", "operation": "weekly.project",
+     "input": {"zone": "America/New_York", "range": {"start": "2026-11-01", "end": "2026-11-02"}, "windows": [{"weekday": "SU", "start": "01:30", "end": "03:00"}]},
+     "expect": {"result": {"intervals": [{"start": "2026-11-01T05:30:00Z", "end": "2026-11-01T08:00:00Z"}]}}},
+    {"id": "fold-day-window-inside-fold-later", "description": "round 2 N3 / CC-W-02a: a window wholly inside the fold is one contiguous interval in the reading chosen by the policy", "operation": "weekly.project",
+     "input": {"zone": "America/New_York", "range": {"start": "2026-11-01", "end": "2026-11-02"}, "windows": [{"weekday": "SU", "start": "01:15", "end": "01:45"}], "disambiguation": "later"},
+     "expect": {"result": {"intervals": [{"start": "2026-11-01T06:15:00Z", "end": "2026-11-01T06:45:00Z"}]}}}
   ]
 }

@@ -77,7 +77,7 @@ relations:
 | operation | input | result |
 |---|---|---|
 | `zone.resolve` | `local`, `zone`, `disambiguation`? | `instant`, `local`（解決後の壁時計）, `offset`, `zone`, `resolution` (`unique`/`gap`/`fold`) |
-| `zone.at` | `instant`, `zone` | `instant`, `local`, `offset`, `zone` |
+| `zone.at` | `instant`, `zone` | `instant`, `local`, `offset`, `zone`（壁時計の日付が 0001-01-01〜9999-12-31 の外になる場合は `invalid_value`。Core 仕様 CC-Z-05） |
 | `interval.set` | `op` (`normalize`/`union`/`intersect`/`subtract`), `a`: [Interval], `b`?: [Interval] | `intervals`: 正規形 [Interval], `total`: Duration |
 | `interval.conflicts` | `items`: [{`id`, `start`, `end`}]（id 一意） | `conflicts`: [[id, id]]（先に始まる側が先、同時刻は id の Unicode コードポイント順。対は 100000 以下） |
 | `weekly.project` | `zone`, `range`: DateRange, `windows`: [WeeklyWindow], `disambiguation`? | `intervals` |
@@ -122,8 +122,8 @@ Core 仕様 CC-X-03〜08 の上限は本契約の一部であり、全実装で�
 
 | 対象 | 上限 | 検査時点 |
 |---|---|---|
-| `weekly.project` / `availability.compute` の `range` | 3660 日 | 作業前 |
-| 1 回の射影で解決する窓の数 | 20000 | 作業前（曜日ごとの窓数 × ⌈日数/7⌉） |
+| `weekly.project` / `availability.compute` の `range` | 3660 日（3660 は受理、3661 は超過。両操作で同じ） | 作業前 |
+| 1 回の射影で解決する窓の数 | 20000 | 作業前（曜日ごとの窓数 × ⌈射影日数/7⌉。availability の射影日数は range + 前日 1 日） |
 | スロット候補位置数 | 100000 | 作業前（算術で算出） |
 | `max_slots` | 既定・最大 10000 | 生成中 |
 | `max_occurrences` | 既定 1000、最大 100000 | 生成中 |
@@ -141,3 +141,4 @@ Core 仕様 CC-X-03〜08 の上限は本契約の一部であり、全実装で�
 | 日付 | 根拠 | 変更 |
 |---|---|---|
 | 2026-12-14 | 独立監査 round 1（Issue #1、F1〜F11） | `weekly.project` で gap にある端点を遷移時刻に置く（CC-W-02、旧: policy で解決して gap 内の窓を前方へずらしていた）。瞬間を持たない日付を空集合とする（CC-Z-07）。エラーコード `internal_error` と IO-05/06 を追加。資源上限と `max_slots` を追加。秒付きオフセットを出力可能にした。ゾーン受理集合を定義した。id 順をコードポイント順と明記した。時刻指定系列の日付 UNTIL を拒否する |
+| 2026-12-14 | 独立監査 round 2（Issue #1、N1〜N4） | `availability.compute` の range 上限を `weekly.project` と同じ 3660 日にした（旧実装は前日分を range に含めて 3660 日を拒否していた）。`zone.at` は壁時計の日付が値域外になる Instant を `invalid_value` とすると明記した（CC-Z-05）。fold 日の `weekly.project` の意味を CC-W-02a として明記した（挙動の変更なし）。走査上限超過のメッセージを改めた（挙動の変更なし） |

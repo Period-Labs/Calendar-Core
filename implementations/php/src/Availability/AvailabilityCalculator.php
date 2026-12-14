@@ -26,13 +26,13 @@ final class AvailabilityCalculator
     public function compute(AvailabilityQuery $q): AvailabilityResult
     {
         $zone = $this->zones->forId($q->zoneId);
-        // CC-X-05: bounded before any work. The projection starts one day early (see below).
+        // CC-X-05: the range (at most 3660 days) and the window count are checked before any work.
         $q->range->requireAtMostDays(Limits::MAX_RANGE_DAYS, 'Availability');
         $horizon = $q->range->toIntervalSet($zone);
 
-        // Start one day early so windows crossing midnight into the first date are included.
-        $projectionRange = new DateRange($q->range->start->plusDays(-1), $q->range->end); // limits checked by project()
-        $open = $q->template->project($projectionRange, $zone)
+        // Projected from one day early so windows crossing midnight into the first date are included;
+        // that leading day counts toward the window limit only (round 2 N1).
+        $open = $q->template->projectWithLeadingDay($q->range, $zone)
             ->union(IntervalSet::of($q->extraOpen))
             ->intersect($horizon);
 

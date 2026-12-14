@@ -60,7 +60,7 @@ relations:
 | CC-I-05 空・逆転区間 | intervals/empty-*, reversed-* |
 | CC-Z-01 受理する形 | zone-resolution/abbreviation-is-not-a-zone, unknown-zone, zone-form-rejected-*（EST, GMT, Japan, US/Eastern, Etc/GMT-9, Etc/UTC, asia/tokyo, EST5EDT）, three-level-zone-accepted |
 | CC-Z-03/04 gap/fold × 4 方針 | zone-resolution/gap-*, fold-*（NY, London, Lord Howe 30 分 DST） |
-| CC-Z-05 往復・全範囲 | zone-resolution/instant-to-zone-fold-*, lmt-offset-with-seconds, lmt-resolve, ZoneSweepTest（6 ゾーン × 2026 年 15 分刻み往復） |
+| CC-Z-05 往復・全範囲 | zone-resolution/instant-to-zone-fold-*, lmt-offset-with-seconds, lmt-resolve, instant-min-*, instant-max-*, instant-range-*（両端の成否と境界 ±1 秒）, ZoneSweepTest（6 ゾーン × 2026 年 15 分刻み往復）, AuditRegressionTest::N2（全ゾーンの両端で、成否が壁時計日付の値域内外と一致し、最初・最後の表現可能な瞬間が成功） |
 | CC-Z-06 0 時 gap | zone-resolution/gap-at-midnight-santiago, TimeTest::date range... |
 | CC-Z-02 供給契約のみに依存 | SyntheticZoneTest（手製 ZoneRules で gap/fold/境界を tzdata 非依存に検証） |
 | gap/fold の網羅性 | ZoneSweepTest（2026 年の全 5 分刻みで gap/fold の個数 = 遷移量） |
@@ -68,6 +68,7 @@ relations:
 | CC-D-03 日跨ぎ | weekly-template/crosses-midnight, abutting-windows-across-days-coalesce, availability/overnight-* |
 | CC-D-04 DST 日の窓長 | weekly-template/spring-forward-*, fall-back-* |
 | CC-W-02 gap にかかる窓 | weekly-template/window-inside-gap-is-empty, window-partly-in-gap-*, window-starting-in-gap-*, window-ending-in-gap-*, window-ending-at-gap-end-*, reject-policy-refuses-gap-endpoint, AuditRegressionTest::F1（4 ゾーン × 10 分格子の全窓 × 3 方針を、instant→local の独立 oracle と一致比較） |
+| CC-W-02a fold にかかる窓 | weekly-template/fold-day-*（4 件）, AuditRegressionTest::N3（5 ゾーンの fold 日（NY、London、Lord_Howe、Havana の 0 時 fold、Santiago の 24 時 fold） × 15 分格子の全窓 × 3 方針。結果が 1 区間であり、壁時計集合との差が繰り返される時刻だけであることを検査） |
 | CC-W-04, CC-Z-07 瞬間を持たない日付 | weekly-template/skipped-date-projects-nothing, overnight-window-into-skipped-date, availability/skipped-date-*, closure-on-skipped-date-is-empty, range-only-skipped-date, AuditRegressionTest::F2 |
 | CC-R-01 壁時計維持 | recurrence/daily-keeps-wall-clock-across-dst, same-wall-clock-across-dst-weeks |
 | CC-R-02 WKST | recurrence/rfc5545-weekly-interval2-wkst-mo / -su（RFC 5545 の公式例） |
@@ -78,7 +79,7 @@ relations:
 | CC-X-01 窓との重なり | recurrence/infinite-rule-window-overlap-semantics |
 | CC-X-02/03 有限性 | recurrence/infinite-rule-without-window-rejected, occurrence-limit-is-an-error-not-truncation, max-occurrences-out-of-range |
 | CC-X-04 周期単位の走査上限 | recurrence/scan-limit-counts-periods, AuditRegressionTest::F5 |
-| CC-X-05 range・射影の上限 | weekly-template/projection-range-limit, projection-range-at-limit-accepted, projection-window-count-limit, availability/availability-range-limit |
+| CC-X-05 range・窓数の上限 | weekly-template/projection-range-limit, projection-range-at-limit-accepted, projection-range-3661-days-rejected, projection-window-count-limit, availability/availability-range-limit, availability-range-3660-days-accepted, availability-range-starting-at-min-date, AuditRegressionTest::N1（両操作で 3660 受理・3661 超過、前日の窓が open に入ること） |
 | CC-X-06 スロット上限・線形化 | availability/slot-position-limit, max-slots-*, AuditRegressionTest::F4（線形走査 = 定義どおりの総当たり、乱数 200 回） |
 | CC-X-07 競合対上限 | intervals/conflict-pair-limit, AuditRegressionTest::F4 |
 | CC-A-02/03 空き・スロット・バッファ | availability/busy-with-buffer-and-slots, buffer-before-*, dst-day-elapsed-slots |
@@ -99,6 +100,10 @@ relations:
 - 旧実装: 新規 46 件のうち 38 件が失敗した。37 件は誤った結果、1 件は Fatal error（F3 の再現）だった。
 - 修正後: 46 件すべてが PASS した。
 - 旧実装でも PASS した 8 件は境界・正例である。上限ちょうどの受理、`reject` の維持、旧実装でも拒否していた `Japan` などで、退行の防止に使う。
+
+### 監査 round 2 の回帰確認
+
+round 2（Issue #1、REVISE、N1〜N3、N4 は任意）の指摘はベクトル 15 件と単体テスト 3 件に収録した。旧実装 `59b21b5` との比較結果は Issue #1 の完了報告に記録する。
 
 ### 変異確認
 
