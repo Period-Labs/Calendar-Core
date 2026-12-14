@@ -49,6 +49,10 @@ final class RecurrenceSeries
         if ($policy === Disambiguation::REJECT) {
             throw CalendarCoreException::invalid('A series needs a total policy; "reject" would make expansion partial');
         }
+        if ($rule !== null && $rule->until instanceof CivilDate) {
+            // RFC 5545 §3.3.10: with a DTSTART of DATE-TIME and TZID, UNTIL MUST be a UTC DATE-TIME (CC-R-06).
+            throw CalendarCoreException::invalid('Timed series take a UTC instant UNTIL, not a date (RFC 5545 §3.3.10)');
+        }
         return new self($startDate, $startTime, $zoneId, $duration, 1, $rule, $extraDates, $excludedDates, $policy);
     }
 
@@ -61,6 +65,10 @@ final class RecurrenceSeries
     ): self {
         if ($dayCount < 1) {
             throw CalendarCoreException::invalid('All-day occurrences span at least one day');
+        }
+        if ($rule !== null && $rule->until !== null && !$rule->until instanceof CivilDate) {
+            // RFC 5545 §3.3.10: UNTIL has the value type of DTSTART, which is DATE for all-day series.
+            throw CalendarCoreException::invalid('All-day series take a date UNTIL');
         }
         return new self($startDate, null, null, null, $dayCount, $rule, $extraDates, $excludedDates, Disambiguation::COMPATIBLE);
     }

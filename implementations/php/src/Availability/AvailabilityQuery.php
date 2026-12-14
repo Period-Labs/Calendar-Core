@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Period\CalendarCore\Availability;
 
 use Period\CalendarCore\CalendarCoreException;
+use Period\CalendarCore\Limits;
 use Period\CalendarCore\Holiday\HolidayProvider;
 use Period\CalendarCore\Interval\DateRange;
 use Period\CalendarCore\Interval\Interval;
@@ -31,7 +32,11 @@ final class AvailabilityQuery
         public readonly ?Duration $bufferAfter = null,
         public readonly ?Duration $slotLength = null,
         public readonly ?Duration $slotStep = null,
+        public readonly int $maxSlots = Limits::DEFAULT_MAX_SLOTS,
     ) {
+        if ($maxSlots < 1 || $maxSlots > Limits::DEFAULT_MAX_SLOTS) {
+            throw CalendarCoreException::invalid('max_slots must be in 1..' . Limits::DEFAULT_MAX_SLOTS);
+        }
         if ($slotLength !== null && $slotLength->isZero()) {
             throw CalendarCoreException::invalid('Slot length must be positive');
         }

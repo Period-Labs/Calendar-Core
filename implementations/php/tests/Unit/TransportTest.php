@@ -28,6 +28,11 @@ return [
         Assert::same(1, $status, 'exit');
         Assert::same('unsupported', $response['error']['code']);
     },
+    'bin/calendar-core answers the audit F3 overflow input with an envelope, not a fatal error' => static function () use ($run): void {
+        [$status, $response] = $run('{"contract":"calendar-core-io/0.1","operation":"availability.compute","input":{"zone":"UTC","range":{"start":"2026-01-01","end":"2026-01-02"},"weekly":[],"slot_length":"PT99999999999999999999H"}}');
+        Assert::same(1, $status, 'exit');
+        Assert::same('invalid_value', $response['error']['code'] ?? null);
+    },
     'bin/calendar-core rejects non-JSON with exit 2' => static function () use ($run): void {
         [$status] = $run('not json');
         Assert::same(2, $status, 'exit');

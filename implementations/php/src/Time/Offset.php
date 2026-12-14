@@ -17,12 +17,15 @@ final class Offset
         return $m[1] === '-' ? -$seconds : $seconds;
     }
 
+    /**
+     * `±HH:MM`, or `±HH:MM:SS` when the offset has a seconds part (local mean time before standard time,
+     * e.g. Asia/Tokyo +09:18:59 until 1887). RFC 3339 cannot carry such offsets, which is why Instants
+     * are always written with `Z`; the offset field is informational (IO contract, "Offset").
+     */
     public static function format(int $seconds): string
     {
-        if ($seconds % 60 !== 0) {
-            throw CalendarCoreException::invalid("Sub-minute offsets are not representable: $seconds");
-        }
         $abs = abs($seconds);
-        return sprintf('%s%02d:%02d', $seconds < 0 ? '-' : '+', intdiv($abs, 3600), intdiv($abs % 3600, 60));
+        $text = sprintf('%s%02d:%02d', $seconds < 0 ? '-' : '+', intdiv($abs, 3600), intdiv($abs % 3600, 60));
+        return $abs % 60 === 0 ? $text : $text . sprintf(':%02d', $abs % 60);
     }
 }

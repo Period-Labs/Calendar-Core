@@ -91,7 +91,7 @@ final class RRuleCodec
 
     private static function positiveInt(string $v, string $name): int
     {
-        if (!preg_match('/^\d+$/', $v) || (int) $v < 1) {
+        if (!preg_match('/^\d{1,18}$/', $v) || (int) $v < 1) { // 18 digits: no silent saturation at PHP_INT_MAX
             throw CalendarCoreException::invalid("$name must be a positive integer");
         }
         return (int) $v;

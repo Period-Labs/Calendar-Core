@@ -43,6 +43,12 @@ final class Dispatcher
             return ['ok' => true, 'result' => $handler(Codec::object($request['input'] ?? []))];
         } catch (CalendarCoreException $e) {
             return ['ok' => false, 'error' => ['code' => $e->errorCode(), 'message' => $e->getMessage()]];
+        } catch (\Throwable $e) {
+            // Last line of defence (IO-05): a defect must still produce a well-formed error envelope.
+            return ['ok' => false, 'error' => [
+                'code' => CalendarCoreException::INTERNAL_ERROR,
+                'message' => get_class($e) . ': ' . $e->getMessage(),
+            ]];
         }
     }
 }

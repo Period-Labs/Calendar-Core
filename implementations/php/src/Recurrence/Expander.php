@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Period\CalendarCore\Recurrence;
 
 use Period\CalendarCore\CalendarCoreException;
+use Period\CalendarCore\Limits;
 use Period\CalendarCore\Interval\DateRange;
 use Period\CalendarCore\Interval\Interval;
 use Period\CalendarCore\Time\CivilDate;
@@ -14,13 +15,12 @@ use Period\CalendarCore\Zone\ZoneRulesProvider;
 
 /**
  * Expands a series into occurrences that overlap a finite window.
- * Termination is guaranteed by (a) the window or COUNT/UNTIL, (b) maxOccurrences, (c) a candidate scan cap.
- * Exceeding (b) or (c) is an error, never a silent truncation.
+ * Termination is guaranteed by (a) the window or COUNT/UNTIL, (b) maxOccurrences, (c) a scan cap counted in
+ * rule periods (Limits::MAX_SCANNED_PERIODS). Exceeding (b) or (c) is an error, never a silent truncation.
  */
 final class Expander
 {
-    public const DEFAULT_MAX_OCCURRENCES = 1000;
-    public const MAX_SCANNED_CANDIDATES = 200000;
+    public const DEFAULT_MAX_OCCURRENCES = Limits::DEFAULT_MAX_OCCURRENCES;
 
     public function __construct(private readonly ZoneRulesProvider $zones)
     {
@@ -41,20 +41,41 @@ final class Expander
         if ($window !== null && $series->isAllDay() !== ($window instanceof DateRange)) {
             throw CalendarCoreException::invalid('All-day series take a date window; timed series take an instant window');
         }
+        if ($maxOccurrences < 1 || $maxOccurrences > Limits::MAX_OCCURRENCES) {
+            throw CalendarCoreException::invalid('max_occurrences must be in 1..' . Limits::MAX_OCCURRENCES);
+        }
+        if ($series->rule !== null && !$series->rule->startMatches($series->startDate)) {
+            // RFC 5545 leaves a non-matching DTSTART undefined; the Core rejects it (CC-R-04).
+            throw new CalendarCoreException(
+                CalendarCoreException::INVALID_SERIES,
+                'Series start date ' . $series->startDate->toString() . ' is not the first date its recurrence rule produces',
+            );
+        }
 
         $excluded = [];
         foreach ($series->excludedDates as $d) {
             $excluded[$d->toString()] = true;
         }
 
+        // Timed occurrences of a date start within a few days of that date's UTC midnight (offsets stay well
+        // inside +-26h), so dates whose occurrence must end before the window are skipped without resolving.
+        $skipBefore = null;
+        if ($window instanceof Interval) {
+            $skipBefore = $window->start->epochSecond - 3 * 86400 - $series->duration->seconds;
+        }
+
         $out = [];
-        $seen = [];
+        $last = null;
         foreach ($this->candidateDates($series, $window) as $date) {
-            $key = $date->toString();
-            if (isset($seen[$key])) {
+            // Candidates ascend, so a date produced both by the rule and as an RDATE arrives twice in a row.
+            if ($last !== null && $last->equals($date)) {
                 continue;
             }
-            $seen[$key] = true;
+            $last = $date;
+            if ($skipBefore !== null && $date->toEpochDay() * 86400 < $skipBefore) {
+                continue;
+            }
+            $key = $date->toString();
             $occurrence = $this->materialise($series, $date);
             if ($window !== null && $this->startsAtOrAfter($occurrence, $window)) {
                 break;
@@ -83,14 +104,7 @@ final class Expander
         usort($extras, static fn (CivilDate $a, CivilDate $b) => $a->compareTo($b));
 
         $ruleDates = $series->rule === null ? (static fn () => yield $series->startDate)() : $this->ruleDates($series);
-        $scanned = 0;
         foreach ($ruleDates as $date) {
-            if (++$scanned > self::MAX_SCANNED_CANDIDATES) {
-                throw new CalendarCoreException(
-                    CalendarCoreException::EXPANSION_LIMIT_EXCEEDED,
-                    'Candidate scan limit reached; narrow the window',
-                );
-            }
             while ($extras !== [] && $extras[0]->compareTo($date) < 0) {
                 yield array_shift($extras);
             }
@@ -104,16 +118,7 @@ final class Expander
     {
         $rule = $series->rule;
         $emitted = 0;
-        $first = true;
         foreach ($rule->dates($series->startDate) as $date) {
-            if ($first && !$date->equals($series->startDate)) {
-                // RFC 5545 leaves a non-matching DTSTART undefined; the Core rejects it.
-                throw new CalendarCoreException(
-                    CalendarCoreException::INVALID_SERIES,
-                    'Series start date does not match its recurrence rule',
-                );
-            }
-            $first = false;
             if ($rule->count !== null && $emitted >= $rule->count) {
                 return;
             }
@@ -129,9 +134,6 @@ final class Expander
     {
         if ($until instanceof CivilDate) {
             return $date->compareTo($until) > 0;
-        }
-        if ($series->isAllDay()) {
-            throw CalendarCoreException::invalid('All-day series take a date UNTIL');
         }
         return $this->materialise($series, $date)->interval->start->compareTo($until) > 0;
     }

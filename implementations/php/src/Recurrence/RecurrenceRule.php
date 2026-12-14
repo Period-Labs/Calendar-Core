@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Period\CalendarCore\Recurrence;
 
 use Period\CalendarCore\CalendarCoreException;
+use Period\CalendarCore\Limits;
 use Period\CalendarCore\Time\CivilDate;
 use Period\CalendarCore\Time\Instant;
 use Period\CalendarCore\Time\Weekday;
@@ -14,6 +15,9 @@ use Period\CalendarCore\Time\Weekday;
  */
 final class RecurrenceRule
 {
+    /** Days from 0001-01-01 to 9999-12-31: any larger INTERVAL can never produce a second period. */
+    public const MAX_INTERVAL = 3652058;
+
     /**
      * @param list<ByDay> $byDay
      * @param list<int> $byMonthDay
@@ -27,8 +31,8 @@ final class RecurrenceRule
         public readonly array $byMonthDay = [],
         public readonly Weekday $weekStart = Weekday::MO,
     ) {
-        if ($interval < 1) {
-            throw CalendarCoreException::invalid('INTERVAL must be >= 1');
+        if ($interval < 1 || $interval > self::MAX_INTERVAL) {
+            throw CalendarCoreException::invalid('INTERVAL must be in 1..' . self::MAX_INTERVAL);
         }
         if ($count !== null && $count < 1) {
             throw CalendarCoreException::invalid('COUNT must be >= 1');
@@ -57,17 +61,34 @@ final class RecurrenceRule
     }
 
     /**
-     * Ascending, unbounded stream of matching dates on or after $start (COUNT/UNTIL are applied by the expander).
+     * CC-R-04: the start date must be the first date the rule produces. Only the first period
+     * (the day, week or month containing $start) can contain it, so this inspects that period alone
+     * and terminates even for rules that never produce any date.
+     */
+    public function startMatches(CivilDate $start): bool
+    {
+        $first = $this->period($start, 0) ?? [];
+        foreach ($first as $date) {
+            if ($date->compareTo($start) >= 0) {
+                return $date->equals($start);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Ascending stream of matching dates on or after $start (COUNT/UNTIL are applied by the expander).
+     * Ends at 9999-12-31. Scanning more than $maxPeriods periods is `expansion_limit_exceeded` (CC-X-04),
+     * counted per period so that periods producing no date are bounded too.
      * @return \Generator<CivilDate>
      */
-    public function dates(CivilDate $start): \Generator
+    public function dates(CivilDate $start, int $maxPeriods = Limits::MAX_SCANNED_PERIODS): \Generator
     {
         for ($period = 0; ; $period++) {
-            $candidates = match ($this->frequency) {
-                Frequency::DAILY => $this->daily($start, $period),
-                Frequency::WEEKLY => $this->weekly($start, $period),
-                Frequency::MONTHLY => $this->monthly($start, $period),
-            };
+            if ($period >= $maxPeriods) {
+                throw Limits::exceeded("Recurrence scan limit of $maxPeriods periods reached; narrow the window or bound the rule");
+            }
+            $candidates = $this->period($start, $period);
             if ($candidates === null) {
                 return; // beyond the representable calendar
             }
@@ -77,6 +98,16 @@ final class RecurrenceRule
                 }
             }
         }
+    }
+
+    /** @return list<CivilDate>|null null when the period lies beyond 9999-12-31 */
+    private function period(CivilDate $start, int $period): ?array
+    {
+        return match ($this->frequency) {
+            Frequency::DAILY => $this->daily($start, $period),
+            Frequency::WEEKLY => $this->weekly($start, $period),
+            Frequency::MONTHLY => $this->monthly($start, $period),
+        };
     }
 
     /** @return list<CivilDate>|null */

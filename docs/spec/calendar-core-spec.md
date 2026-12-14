@@ -64,7 +64,7 @@ relations:
 | LocalTime | 壁時計の時刻 | 00:00:00 ≤ t ≤ 23:59:59。`24:00` は LocalTime ではない（WeeklyWindow の終端記法のみ） |
 | LocalDateTime | CivilDate + LocalTime | タイムライン上の点ではない |
 | ZonedDateTime | LocalDateTime + IANA ゾーンID + 採用オフセット | `instant = local − offset`。オフセットを保持し、fold の読みを再解決なしに往復可能にする |
-| Duration | 経過秒数 | ≥ 0 |
+| Duration | 経過秒数 | 0 ≤ d ≤ 315537897599（Instant の全範囲の長さ）。これを超える入力は `invalid_value` |
 | Interval | Instant の **半開区間** `[start, end)` | start < end（空区間は値として存在しない） |
 | DateRange | CivilDate の半開区間 `[start, end)` | start < end。終日予定はこれで表す |
 | WeeklyWindow | 曜日 + 開始 LocalTime + 終端 | 終端 ∈ (00:00, 24:00]。終端 ≤ 開始 なら翌日に跨る。空・ちょうど24hは不可 |
@@ -82,11 +82,18 @@ relations:
 - **CC-I-02** overlap(a,b) ⇔ a.start < b.end ∧ b.start < a.end。abut(a,b) ⇔ a.end = b.start ∨ b.end = a.start。
 - **CC-I-03** IntervalSet の和・積・差は正規形を返す（MUST）。差 `A − B` で B が A の区間に隣接するだけなら A は変化しない。結果が空なら空集合（空区間ではない）。
 - **CC-I-04** 競合判定は重複（CC-I-02）のみを競合とし、隣接は競合ではない。結果は呼出側IDの対。優先度・容量・解決方針は扱わない（上位契約）。
+  - 対と対の並びは (開始 Instant, id) の昇順。id の比較は **Unicode コードポイント順**（UTF-8 のバイト列順と同値）とし、数値として比較しない（`"10"` < `"9"`）（MUST）。根拠: 言語ごとの文字列比較（数値文字列の特別扱い、ロケール照合）で結果が分かれないようにする（監査 F9）。
 - **CC-I-05** 空区間・逆転区間は入力時に拒否する（`invalid_value`）。暗黙に入れ替え・無視しない。
 
 ### 4. タイムゾーンと DST
 
-- **CC-Z-01** ゾーンは IANA tz データベースの識別子で指定する。`JST`・`EST` 等の略称は受け付けない（MUST）。固定オフセットは `UTC` のみ MVP で受け付ける。
+- **CC-Z-01** ゾーンは IANA tz データベースの識別子で指定する。受理する形は次に限る（MUST）。
+  - `UTC`（固定オフセットとして MVP で受理する唯一のもの）
+  - `Area/Location` または `Area/Location/Sub`。Area は IANA の地理区分 `Africa` `America` `Antarctica` `Arctic` `Asia` `Atlantic` `Australia` `Europe` `Indian` `Pacific` のいずれか。大文字小文字を区別する。
+  - 形を満たしたうえで、供給された ZoneRules データに存在するもの。
+  - 上の形でない識別子は、データに存在しても `unknown_zone` とする。例: 略称・旧名（`JST` `EST` `GMT` `EST5EDT` `Japan` `US/Eastern`）、`Etc/*` の固定オフセット（`Etc/GMT-9` `Etc/UTC`。OQ-02）、`Factory`。
+  - 根拠: 受理集合が実装のゾーン一覧（PHP `listIdentifiers` 等）に依存すると、実装間で結果が分かれる（監査 F7）。形の判定はデータ非依存とし、データに依存するのは存在確認だけにする。
+  - `backward` ファイル由来の旧リンク名（例: `Asia/Calcutta`）は、形を満たすが、データ配布物によって収録の有無が異なる（OQ-13）。アプリケーションは正規名（`Asia/Kolkata`）を使うべきである（SHOULD）。適合ベクトルは正規名だけを用いる。
 - **CC-Z-02** ゾーンデータは供給契約 `ZoneRules`（ある時点のオフセット、期間内の遷移列）として外部から与える。Core は解決の意味論だけを持ち、データ版（tzdata版）を証跡として報告できること（SHOULD）。
 - **CC-Z-03** LocalDateTime → Instant の解決結果は `unique` / `gap` / `fold` のいずれかとして分類し、呼出側へ返す（MUST）。
 - **CC-Z-04** 曖昧性方針 `disambiguation`:
@@ -99,8 +106,9 @@ relations:
 | `reject` | `nonexistent_local_time` | `ambiguous_local_time` |
 
   - 根拠: `compatible` は RFC 5545 §3.3.5（gap は遷移前オフセットで解釈、fold は先の出現）と一致し、TC39 Temporal / java.time とも整合する。
-- **CC-Z-05** Instant → ZonedDateTime は常に一意（MUST）。
+- **CC-Z-05** Instant → ZonedDateTime は Instant の全範囲で常に一意かつ成功する（MUST）。オフセットが秒単位を持つ時代（標準時採用前の地方平均時 LMT。例: Asia/Tokyo 1888 年以前の `+09:18:59`）も対象であり、オフセットは `±HH:MM:SS` で表す（IO 契約「値の表現」）。Instant 自体は常に `Z` で出力するため RFC 3339 の制約（秒付きオフセット不可）には触れない（監査 F6）。
 - **CC-Z-06** 1日の始まりは「その日付のローカル 00:00 を `compatible` で解決した瞬間」。00:00 が gap に入るゾーン（例: America/Santiago）ではその日の最初に存在する瞬間（01:00）となり、その日は 23 時間となる。
+- **CC-Z-07** ゾーンが日付をまるごと飛ばした場合（例: Pacific/Apia の 2011-12-30。UTC−10 から UTC+14 への移行）、その日付の始まりは翌日の始まりと一致し、その日付は **瞬間を一つも持たない**。DateRange の射影（CC-D-01）は空集合を返し、空区間を作らない。休業日・射影・空き時間でも、その日付は「空の日」として扱い、エラーにしない（MUST）（監査 F2）。
 
 ### 5. 終日・日跨ぎ
 
@@ -112,7 +120,13 @@ relations:
 ### 6. 週間テンプレートと射影
 
 - **CC-W-01** 射影 `project(template, DateRange, zone, policy)` は、開始日が DateRange に含まれる各窓を、開始・終了をそれぞれ policy で解決して Interval にし、IntervalSet（正規形）として返す。窓は DateRange の終端で切らない。
-- **CC-W-02** 開始・終了の双方が同じ gap に入り解決後に空となる窓は結果から除く。`compatible` では両端が同じ量ずれるため長さが保たれる。
+- **CC-W-02** 窓は壁時計時刻の集合である。端点が gap に入る場合、gap 内の壁時計時刻は存在しないため、その端点を当該 gap の遷移時刻 T（gap 直後の最初の瞬間）に置く（MUST）。これにより、射影結果は「その日付で壁時計時刻が窓の範囲に入る瞬間」の全体と一致する。実在する時刻を欠かさず、存在しない時刻を加えない。
+  - `disambiguation` は fold にある端点だけに作用する。`reject` は従来どおり gap・fold の端点を拒否する。
+  - 窓全体が同じ gap に入る場合は空となり、結果から除く（例: 02:10–02:50、02:30–03:00）。
+  - 例（America/New_York、2026-03-08、gap 02:00–03:00）: 02:30–03:15 → [03:00, 03:15) EDT。02:30–04:00 → [03:00, 04:00) EDT。01:00–02:30 → [01:00, 02:00) EST。
+  - 改訂理由（監査 F1）: 旧規定は端点ごとに policy で解決していた。そのため、`compatible` で開始が gap にあると、開始が後ろへずれて実在する時刻が欠けた。02:30–03:15 では窓が消え、02:30–04:00 では 03:00–03:30 が欠けた。終了が gap にある場合は、存在しない時間が加わった。営業時間を表す窓では、この欠落・付加が空き枠の誤りに直結する。RFC 5545 §3.3.5 の gap 解釈は、予定（出現）の開始時刻に適用する（CC-R-01、CC-Z-04）。
+- **CC-W-03** 日跨ぎの窓は開始日に属する（CC-D-03）。終端の解決は CC-W-02 に従う。
+- **CC-W-04** 瞬間を持たない日付（CC-Z-07）を開始日とする窓は、CC-W-02 により常に空となる。前日開始の日跨ぎ窓の終端がその日付に入る場合は、遷移時刻で終わる（例: Apia 2011-12-29 22:00–02:00 → 2 時間）。
 
 ### 7. 繰返しと例外
 
@@ -120,8 +134,11 @@ relations:
 - **CC-R-02** MVP の規則: FREQ ∈ {DAILY, WEEKLY, MONTHLY}、INTERVAL、COUNT または UNTIL（排他）、BYDAY（MONTHLY のみ序数付き可: `2TU`, `-1FR`）、BYMONTHDAY（±1..31、WEEKLY では不可）、WKST。詳細と RFC 5545 との対応は `calendar-core-standards-conformance-spec`。
 - **CC-R-03** 存在しない日付（2月30日、31日のない月）は **スキップ** し、月末へ丸めない（MUST）。月末を望む場合は BYMONTHDAY=-1 を用いる。
 - **CC-R-04** 系列の開始日（DTSTART 相当）は規則の最初の生成日と一致しなければならない。一致しない系列は `invalid_series` で拒否する（RFC 5545 では未定義の挙動を排除する）。
+  - 判定は **開始日を含む最初の周期**（DAILY は当日、WEEKLY は WKST 起点の週、MONTHLY は当月）だけで行う（MUST）。開始日はこの周期にしか含まれ得ないため、判定は必ず有限時間で終わる。規則が日付を一つも生成しない場合（例: `DAILY;INTERVAL=7;BYDAY=TU` を月曜開始、`MONTHLY;BYDAY=5MO;BYMONTHDAY=1` を 2026-12-14 開始）も、走査せずに拒否する（監査 F5）。
 - **CC-R-05** COUNT は規則生成日に対して数え、その後 EXDATE（除外日）を除く。除外は COUNT を延長しない（RFC 5545 §3.8.5.1 の集合定義に従う）。RDATE（追加日）は COUNT に含めない。
-- **CC-R-06** UNTIL は包含的。日付の UNTIL は出現日と比較し、UTC 日時の UNTIL は出現開始の Instant と比較する。終日系列は日付の UNTIL のみ。
+- **CC-R-06** UNTIL は包含的。日付の UNTIL は出現日と比較し、UTC 日時の UNTIL は出現開始の Instant と比較する。
+  - UNTIL の型は系列の開始の型に従う（RFC 5545 §3.3.10 MUST）。時刻指定系列（ゾーン付き DATE-TIME 開始）は **UTC 日時の UNTIL のみ**、終日系列（DATE 開始）は **日付の UNTIL のみ**。
+  - 型が合わない場合は、系列を構築する時点で `invalid_value` とする。展開の有無や窓に関係なく拒否する（監査 F11）。
 - **CC-R-07** 出現の識別子は元の日付（RECURRENCE-ID 相当）。1系列1日1出現（MVP）。個別出現の変更（時刻移動等）は MVP 対象外（OQ-04）。
 - **CC-R-08** 曖昧性方針は系列に付随し、`reject` は系列では使えない（展開が部分関数になるため）。
 
@@ -129,8 +146,17 @@ relations:
 
 - **CC-X-01** 展開は窓（Interval または DateRange）と重なる出現のみを返す。窓開始より前に始まり窓内に及ぶ出現は含め、窓終端ちょうどに始まる出現は含めない。
 - **CC-X-02** 窓が無い場合は COUNT または UNTIL がある規則に限る。どちらも無い無限規則を窓なしで展開する要求は `unbounded_expansion` で拒否する（MUST）。
-- **CC-X-03** 出現数上限（既定 1000）を超える場合は `expansion_limit_exceeded` で失敗する。**黙って切り詰めない**（MUST）。
-- **CC-X-04** 実装は候補走査数にも上限を持ち、超過時は同じエラーとする（決して止まらない規則への防御）。
+- **CC-X-03** 出現数上限 `max_occurrences`（既定 1000、指定可能範囲 1..100000）を超える場合は `expansion_limit_exceeded` で失敗する。**黙って切り詰めない**（MUST）。
+- **CC-X-04** 走査上限は **周期数** で数える（MUST）。周期は DAILY の 1 日、WEEKLY の 1 週、MONTHLY の 1 か月で、上限は 200000 周期。日付を生成しない周期も数えるため、生成の疎な規則でも走査は有限で止まる。超過時は `expansion_limit_exceeded` とする（監査 F5）。
+- **CC-X-05** 出力や計算量が範囲の長さに比例する操作は、作業前に入力の大きさを検査する（MUST）。超過時は `expansion_limit_exceeded` とする。
+  - `weekly.project` と `availability.compute` の range は 3660 日以下。
+  - 1 回の射影で解決する窓は 20000 個以下。各曜日の窓数に、range 内のその曜日の最大出現数 ⌈日数/7⌉ を掛けて合計する。availability では前日からの射影を含めて数える。
+- **CC-X-06** スロットは作業前に候補位置数を算出する（各 open 区間で ⌊(長さ − length)/step⌋ + 1 の合計）。
+  - 候補位置数が 100000 を超える場合は、スロットを一つも作らずに失敗する（MUST）。
+  - 出力スロット数は `max_slots`（既定・最大 10000）を上限とし、超えれば失敗する。切り詰めない。
+  - 計算量は O(候補位置数 + free 区間数)（監査 F4）。
+- **CC-X-07** `interval.conflicts` の出力対は 100000 以下とし、超過時は `expansion_limit_exceeded` とする。入力 n 件の対は最大 n(n−1)/2 になるためである。
+- **CC-X-08** 上限値（CC-X-03〜07）は IO 契約 `calendar-core-io/0.1` の一部であり、全実装で同じ値とする（MUST）。同じ要求には全実装で同じ成否を返す。要求本体の大きさ（バイト数・配列長）の制限は伝送路の責務とする（IO 契約 Scope）。
 
 ### 9. 空き時間・スロット・バッファ
 
@@ -162,11 +188,15 @@ relations:
 | ID | 問い | 現在の仮定 | 選択肢 |
 |---|---|---|---|
 | OQ-01 | 秒未満精度 | 秒 | ms 拡張（JS 連携）/ ns |
-| OQ-02 | 固定オフセットゾーン（`+09:00`）の受理 | UTC のみ | `Etc/GMT-9` 相当として許可 |
+| OQ-02 | 固定オフセットゾーン（`+09:00`、`Etc/GMT-9`）の受理 | UTC のみ。`Etc/*` は `unknown_zone`（CC-Z-01） | `+HH:MM` 形式の固定オフセットを別の値型として許可 |
 | OQ-03 | YEARLY・BYMONTH・BYSETPOS・BYHOUR 等 | 非対応（`unsupported`） | 需要確認後に段階追加 |
 | OQ-04 | 個別出現の上書き（RECURRENCE-ID 付き変更） | 非対応 | 系列 + 上書き表の契約を追加 |
 | OQ-05 | スロット起点の格子 | 営業区間開始 | 毎時 :00 起点の格子 / busy 終了起点 |
 | OQ-06 | 予約の原子性・容量 | Core 対象外 | 別契約「Reservation Port」を定義 |
-| OQ-07 | tzdata 版差の扱い | 実行環境の tzdata | データ版をIO応答に付す / 版固定 |
+| OQ-07 | tzdata 版差の扱い | 実行環境の tzdata を使い、IANA 版（例 `iana-2026f`）をテスト証跡と CI ログに記録する（ST-11）。IO 応答には付さない | データ版を IO 応答に付す（新操作 `zone.data_version` または応答フィールド。MINOR 追加）/ 版固定（データ同梱）。対応条件: 将来日時を保存するアプリケーションが版差の検出を必要としたとき |
 | OQ-08 | 和暦・祝日データの提供 | 供給契約のみ | 別リポジトリの provider 実装 |
 | OQ-09 | 将来日時の保存形式 | 呼出側の責務 | 「ローカル + ゾーン」保存を推奨として明文化（tz 規則変更に強い） |
+| OQ-10 | 瞬間を持たない日付（CC-Z-07）の繰返し出現 | RFC 5545 §3.3.5 どおり `compatible` で解決する。例: Apia の毎日 09:00 では、2011-12-30 の出現は 12-31 09:00 と同じ瞬間になり、original_date の異なる 2 出現が同時刻に並ぶ | 飛ばされた日付の出現を除外する / 現状維持で明記。影響: 該当はゾーンの日付変更（Apia 2011、Kwajalein 1993 等）のみ。対応条件: 該当ゾーンの利用要求 |
+| OQ-11 | 休業日の臨時営業 | closure は extra_open より後に差し引くため、休業日の臨時営業は表現できない（CC-A-02） | 例外営業 `override_open` を closure 適用後に加える / closure を部分区間に一般化する。影響: 祝日の特別営業を扱う予約アプリ。対応条件: アプリケーション要求の確認。現在の回避策は、その日の closure を外して extra_open と busy で表すこと（監査設計メモ） |
+| OQ-12 | 整数値の浮動小数表記（`2.0`） | JSON 整数のみ受理する（IO-06）。PHP 実装は `2.0` を拒否する | JSON パーサが `2` と `2.0` を区別できない言語（JavaScript）では区別できない。適合ベクトルは `2.0` を用いない。対応条件: 第二実装の着手時に判断 |
+| OQ-13 | `backward` の旧リンク名（`Asia/Calcutta` 等） | 形（CC-Z-01）を満たし、データに存在すれば受理する。収録はデータ配布物に依存する（例: Ubuntu は `tzdata-legacy` に分離） | 正規名へ写像して受理 / 常に拒否。対応条件: 外部データ（iCalendar 取込等）で旧名の受理が必要になったとき |

@@ -17,6 +17,8 @@ final class CalendarCoreException extends \RuntimeException
     public const EXPANSION_LIMIT_EXCEEDED = 'expansion_limit_exceeded';
     public const INVALID_SERIES = 'invalid_series';
     public const UNSUPPORTED = 'unsupported';
+    /** Defect in an implementation, not in the request. Conformance vectors never expect it. */
+    public const INTERNAL_ERROR = 'internal_error';
 
     public function __construct(private readonly string $errorCode, string $message)
     {

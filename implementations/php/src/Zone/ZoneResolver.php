@@ -73,4 +73,20 @@ final class ZoneResolver
 
         throw new \LogicException('Zone data inconsistent for ' . $local->toString() . ' in ' . $rules->id());
     }
+
+    /**
+     * The transition instant T of the DST gap containing $local: the last instant before the gap is T - 1s
+     * and the first instant after it is T. Throws if $local is not in a gap.
+     */
+    public static function gapTransition(LocalDateTime $local, ZoneRules $rules): Instant
+    {
+        $naive = $local->toNaiveEpochSecond();
+        foreach ($rules->transitions($naive - self::WINDOW, $naive + self::WINDOW) as [$at, $after]) {
+            $before = $rules->offsetAt($at - 1);
+            if ($after > $before && $naive >= $at + $before && $naive < $at + $after) {
+                return Instant::ofEpochSecond($at);
+            }
+        }
+        throw new \LogicException($local->toString() . ' is not in a gap of ' . $rules->id());
+    }
 }

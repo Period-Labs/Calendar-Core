@@ -56,32 +56,49 @@ relations:
 | CC-T-03 秒精度 | zone-resolution/fractional-seconds-rejected |
 | CC-M 型の不変条件 | zone-resolution/nonexistent-date, leap-day-exists, TimeTest（epoch-day 2000 件ランダム + `gmdate` 照合） |
 | CC-I-01..03 半開・隣接・正規形 | intervals/*（normalize, abutting, subtract-*）, IntervalPropertyTest（500 回 × 3 演算、離散モデル照合、正規形検査） |
-| CC-I-04 競合 | intervals/conflicts-*, IntervalPropertyTest（総当たり照合 200 回） |
+| CC-I-04 競合・順序 | intervals/conflicts-*（conflicts-tie-order-is-code-point を含む）, IntervalPropertyTest（総当たり照合 200 回） |
 | CC-I-05 空・逆転区間 | intervals/empty-*, reversed-* |
-| CC-Z-01 略称拒否 | zone-resolution/abbreviation-is-not-a-zone, unknown-zone |
+| CC-Z-01 受理する形 | zone-resolution/abbreviation-is-not-a-zone, unknown-zone, zone-form-rejected-*（EST, GMT, Japan, US/Eastern, Etc/GMT-9, Etc/UTC, asia/tokyo, EST5EDT）, three-level-zone-accepted |
 | CC-Z-03/04 gap/fold × 4 方針 | zone-resolution/gap-*, fold-*（NY, London, Lord Howe 30 分 DST） |
-| CC-Z-05 往復 | zone-resolution/instant-to-zone-fold-*, ZoneSweepTest（6 ゾーン × 2026 年 15 分刻み往復） |
+| CC-Z-05 往復・全範囲 | zone-resolution/instant-to-zone-fold-*, lmt-offset-with-seconds, lmt-resolve, ZoneSweepTest（6 ゾーン × 2026 年 15 分刻み往復） |
 | CC-Z-06 0 時 gap | zone-resolution/gap-at-midnight-santiago, TimeTest::date range... |
 | CC-Z-02 供給契約のみに依存 | SyntheticZoneTest（手製 ZoneRules で gap/fold/境界を tzdata 非依存に検証） |
 | gap/fold の網羅性 | ZoneSweepTest（2026 年の全 5 分刻みで gap/fold の個数 = 遷移量） |
 | CC-D-01 終日のゾーン非依存 | TimeTest::all-day range..., recurrence/multi-day-all-day-event |
 | CC-D-03 日跨ぎ | weekly-template/crosses-midnight, abutting-windows-across-days-coalesce, availability/overnight-* |
 | CC-D-04 DST 日の窓長 | weekly-template/spring-forward-*, fall-back-* |
-| CC-W-02 gap 内の窓 | weekly-template/window-inside-gap-shifts-forward |
+| CC-W-02 gap にかかる窓 | weekly-template/window-inside-gap-is-empty, window-partly-in-gap-*, window-starting-in-gap-*, window-ending-in-gap-*, window-ending-at-gap-end-*, reject-policy-refuses-gap-endpoint, AuditRegressionTest::F1（4 ゾーン × 10 分格子の全窓 × 3 方針を、instant→local の独立 oracle と一致比較） |
+| CC-W-04, CC-Z-07 瞬間を持たない日付 | weekly-template/skipped-date-projects-nothing, overnight-window-into-skipped-date, availability/skipped-date-*, closure-on-skipped-date-is-empty, range-only-skipped-date, AuditRegressionTest::F2 |
 | CC-R-01 壁時計維持 | recurrence/daily-keeps-wall-clock-across-dst, same-wall-clock-across-dst-weeks |
 | CC-R-02 WKST | recurrence/rfc5545-weekly-interval2-wkst-mo / -su（RFC 5545 の公式例） |
 | CC-R-03 スキップ | recurrence/monthly-31st-skips-short-months, monthly-last-day |
-| CC-R-04 開始日不一致 | recurrence/start-not-matching-rule-rejected |
+| CC-R-04 開始日不一致 | recurrence/start-not-matching-rule-rejected, rule-never-producing-start-rejected, rule-producing-nothing-in-first-period-rejected, AuditRegressionTest::F5 |
 | CC-R-05 COUNT と EXDATE | recurrence/count-is-applied-before-exdate |
-| CC-R-06 UNTIL 包含 | recurrence/until-date-inclusive-with-rdate, until-instant-inclusive |
+| CC-R-06 UNTIL 包含・型 | recurrence/until-date-inclusive-with-rdate, until-instant-inclusive, timed-series-date-until-rejected, all-day-series-instant-until-rejected |
 | CC-X-01 窓との重なり | recurrence/infinite-rule-window-overlap-semantics |
-| CC-X-02/03 有限性 | recurrence/infinite-rule-without-window-rejected, occurrence-limit-is-an-error-not-truncation |
+| CC-X-02/03 有限性 | recurrence/infinite-rule-without-window-rejected, occurrence-limit-is-an-error-not-truncation, max-occurrences-out-of-range |
+| CC-X-04 周期単位の走査上限 | recurrence/scan-limit-counts-periods, AuditRegressionTest::F5 |
+| CC-X-05 range・射影の上限 | weekly-template/projection-range-limit, projection-range-at-limit-accepted, projection-window-count-limit, availability/availability-range-limit |
+| CC-X-06 スロット上限・線形化 | availability/slot-position-limit, max-slots-*, AuditRegressionTest::F4（線形走査 = 定義どおりの総当たり、乱数 200 回） |
+| CC-X-07 競合対上限 | intervals/conflict-pair-limit, AuditRegressionTest::F4 |
 | CC-A-02/03 空き・スロット・バッファ | availability/busy-with-buffer-and-slots, buffer-before-*, dst-day-elapsed-slots |
 | CC-H 休業日 | availability/closure-day-removed, examples/booking-cli tokyo-year-end |
 | CC-L-01 週開始 | intervals/week-range-* |
 | IO-01, エントリポイント | TransportTest（exit 0/1/2） |
+| IO-05 常にエンベロープ | TransportTest（監査 F3 の入力で exit 1 + JSON）, AuditRegressionTest::F3（任意の Throwable → `internal_error`）, availability/duration-* |
+| IO-06 数値の厳密性 | recurrence/count-must-be-an-integer, interval-must-not-be-fractional, days-must-be-an-integer, max-occurrences-must-be-an-integer, availability/max-slots-must-be-an-integer |
+| ST-11 tzdata 版の証跡 | AuditRegressionTest::F10（`iana-YYYYx` 形式）、ランナー最終行・CI ログ |
 | ST-* RRULE 部分集合 | adapter-icalendar/*（範囲外は `unsupported`、黙って捨てない） |
 | 分離（Application は IO 契約のみ使用） | examples/booking-cli golden 2 件 |
+
+### 監査 round 1 の回帰確認
+
+独立監査（Issue #1、REVISE、F1〜F11）の再現ケースはすべてベクトルまたは単体テストに収録した。
+各ベクトルを 1 件ずつ別プロセスで旧実装（`4263ca0`）と修正後の実装に通し、次の結果を得た。
+
+- 旧実装: 新規 46 件のうち 38 件が失敗した。37 件は誤った結果、1 件は Fatal error（F3 の再現）だった。
+- 修正後: 46 件すべてが PASS した。
+- 旧実装でも PASS した 8 件は境界・正例である。上限ちょうどの受理、`reject` の維持、旧実装でも拒否していた `Japan` などで、退行の防止に使う。
 
 ### 変異確認
 

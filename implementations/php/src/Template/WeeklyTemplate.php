@@ -6,9 +6,12 @@ namespace Period\CalendarCore\Template;
 use Period\CalendarCore\Interval\DateRange;
 use Period\CalendarCore\Interval\Interval;
 use Period\CalendarCore\Interval\IntervalSet;
+use Period\CalendarCore\Limits;
+use Period\CalendarCore\Time\Instant;
 use Period\CalendarCore\Time\LocalDateTime;
 use Period\CalendarCore\Time\LocalTime;
 use Period\CalendarCore\Zone\Disambiguation;
+use Period\CalendarCore\Zone\Resolution;
 use Period\CalendarCore\Zone\ZoneResolver;
 use Period\CalendarCore\Zone\ZoneRules;
 
@@ -24,11 +27,12 @@ final class WeeklyTemplate
     }
 
     /**
-     * Every window whose start date lies in $range, in wall-clock terms resolved per occurrence.
+     * Every window whose start date lies in $range, in wall-clock terms resolved per occurrence (CC-W-01..04).
      * Windows are not clipped to the range: a window starting on the last date may end after it.
      */
     public function project(DateRange $range, ZoneRules $zone, Disambiguation $policy = Disambiguation::COMPATIBLE): IntervalSet
     {
+        $this->requireWithinLimits($range);
         $out = [];
         foreach ($range->dates() as $date) {
             foreach ($this->windows as $window) {
@@ -36,15 +40,52 @@ final class WeeklyTemplate
                     continue;
                 }
                 $endDate = $window->crossesMidnight() || $window->endSecond === 86400 ? $date->plusDays(1) : $date;
-                $endTime = LocalTime::ofSecondOfDay($window->endSecond % 86400);
-                $start = ZoneResolver::resolve(new LocalDateTime($date, $window->start), $zone, $policy)->zoned->instant();
-                $end = ZoneResolver::resolve(new LocalDateTime($endDate, $endTime), $zone, $policy)->zoned->instant();
-                // A window lying entirely inside a DST gap has no instants.
+                $start = self::endpoint(new LocalDateTime($date, $window->start), $zone, $policy);
+                $end = self::endpoint(new LocalDateTime($endDate, LocalTime::ofSecondOfDay($window->endSecond % 86400)), $zone, $policy);
+                // CC-W-02/04: empty only when no wall-clock time of the window exists (wholly inside one gap,
+                // including every window on a date the zone skips entirely).
                 if ($start->isBefore($end)) {
                     $out[] = new Interval($start, $end);
                 }
             }
         }
         return IntervalSet::of($out);
+    }
+
+    /** CC-X-05: range length and number of window resolutions are bounded before any work is done. */
+    public function requireWithinLimits(DateRange $range): void
+    {
+        $range->requireAtMostDays(Limits::MAX_RANGE_DAYS, 'Projection');
+        $perWeekday = [];
+        foreach ($this->windows as $w) {
+            $perWeekday[$w->weekday->name] = ($perWeekday[$w->weekday->name] ?? 0) + 1;
+        }
+        $days = $range->dayCount();
+        $total = 0;
+        foreach ($perWeekday as $count) {
+            // Each weekday occurs at most ceil(days / 7) times in the range.
+            $total += $count * intdiv($days + 6, 7);
+        }
+        if ($total > Limits::MAX_PROJECTED_WINDOWS) {
+            throw Limits::exceeded(sprintf(
+                'Projection would resolve up to %d windows, above the limit of %d',
+                $total,
+                Limits::MAX_PROJECTED_WINDOWS,
+            ));
+        }
+    }
+
+    /**
+     * CC-W-02: a window is the set of its wall-clock times. A wall-clock time inside a DST gap does not
+     * exist, so an endpoint there is placed at the gap's transition instant (the first instant after it),
+     * which keeps every existing time of the window and adds none. The policy decides fold endpoints only;
+     * "reject" still refuses both gap and fold endpoints.
+     */
+    private static function endpoint(LocalDateTime $local, ZoneRules $zone, Disambiguation $policy): Instant
+    {
+        $resolution = ZoneResolver::resolve($local, $zone, $policy);
+        return $resolution->kind === Resolution::GAP
+            ? ZoneResolver::gapTransition($local, $zone)
+            : $resolution->zoned->instant();
     }
 }

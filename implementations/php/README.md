@@ -19,7 +19,10 @@ echo '{"contract":"calendar-core-io/0.1","operation":"week.range","input":{"date
 | `Availability` | open / free / slots with buffers and closures |
 | `Holiday` | `HolidayProvider` supply port, StaticHolidayProvider |
 | `Week` | WeekConvention (explicit first day of week) |
-| `Io` | IO contract codec, Dispatcher, Core operations |
+| `Io` | IO contract codec (strict integers, IO-06), Dispatcher (always an envelope, IO-05), Core operations |
+| `Limits` | resource bounds shared with the IO contract (CC-X-03..08) |
 | `Adapter\ICalendar` | RFC 5545 RRULE subset ⇄ RecurrenceRule (registered separately from Core operations) |
+
+The last line of `tests/run.php` names the IANA tzdata release in use (e.g. `iana-2026f`), as evidence for ST-11.
 
 Without Composer, `require 'autoload.php'`. With Composer, PSR-4 `Period\CalendarCore\` → `src/`.

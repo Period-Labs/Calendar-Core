@@ -58,14 +58,14 @@ return [
     },
     'date range to interval uses first instant of day when midnight is skipped' => static function (): void {
         $zone = (new SystemZoneRulesProvider())->forId('America/Santiago');
-        $i = DateRange::singleDay(CivilDate::of(2026, 9, 6))->toInterval($zone);
+        $i = DateRange::singleDay(CivilDate::of(2026, 9, 6))->toIntervalSet($zone)->intervals()[0];
         Assert::same('2026-09-06T04:00:00Z', $i->start->toString());
         Assert::same(23 * 3600, $i->duration()->seconds, 'day length');
     },
     'all-day range is zone dependent only at projection' => static function (): void {
         $z = new SystemZoneRulesProvider();
         $range = DateRange::singleDay(CivilDate::of(2026, 12, 14));
-        Assert::same('2026-12-13T15:00:00Z', $range->toInterval($z->forId('Asia/Tokyo'))->start->toString());
-        Assert::same('2026-12-14T05:00:00Z', $range->toInterval($z->forId('America/New_York'))->start->toString());
+        Assert::same('2026-12-13T15:00:00Z', $range->toIntervalSet($z->forId('Asia/Tokyo'))->intervals()[0]->start->toString());
+        Assert::same('2026-12-14T05:00:00Z', $range->toIntervalSet($z->forId('America/New_York'))->intervals()[0]->start->toString());
     },
 ];

@@ -38,6 +38,45 @@ final class Codec
         return $value;
     }
 
+    /**
+     * A JSON integer in [$min, $max]. Strings ("3"), fractions (1.9), integral floats (3.0) and
+     * integers beyond 64 bits (decoded as floats) are rejected, never coerced (IO-06).
+     */
+    public static function int(array $data, string $key, ?int $default, int $min, int $max): int
+    {
+        if ($default !== null && !array_key_exists($key, $data)) {
+            return $default;
+        }
+        return self::intValue(self::field($data, $key), $key, $min, $max);
+    }
+
+    public static function intValue(mixed $value, string $what, int $min, int $max): int
+    {
+        if (!is_int($value)) {
+            throw CalendarCoreException::invalid("'$what' must be a JSON integer, got " . json_encode($value));
+        }
+        if ($value < $min || $value > $max) {
+            throw CalendarCoreException::invalid("'$what' out of range $min..$max: $value");
+        }
+        return $value;
+    }
+
+    public static function optionalString(array $data, string $key, string $default = ''): string
+    {
+        return array_key_exists($key, $data) ? self::string($data, $key) : $default;
+    }
+
+    /** @return list<string> */
+    public static function strings(array $data, string $key): array
+    {
+        return array_map(static function ($v) use ($key) {
+            if (!is_string($v)) {
+                throw CalendarCoreException::invalid("Elements of '$key' must be strings");
+            }
+            return $v;
+        }, self::list($data, $key, true));
+    }
+
     public static function list(array $data, string $key, bool $optional = false): array
     {
         if ($optional && !array_key_exists($key, $data)) {
@@ -90,20 +129,21 @@ final class Codec
     public static function rule(array $data): RecurrenceRule
     {
         $until = null;
-        if (isset($data['until'])) {
+        if (array_key_exists('until', $data)) {
             $text = self::string($data, 'until');
             $until = strlen($text) === 10 ? CivilDate::parse($text) : Instant::parse($text);
         }
-        $freq = Frequency::tryFrom(self::string($data, 'freq'))
-            ?? throw new CalendarCoreException(CalendarCoreException::UNSUPPORTED, 'Unsupported freq ' . $data['freq']);
+        $freqText = self::string($data, 'freq');
+        $freq = Frequency::tryFrom($freqText)
+            ?? throw new CalendarCoreException(CalendarCoreException::UNSUPPORTED, "Unsupported freq '$freqText'");
         return new RecurrenceRule(
             $freq,
-            (int) ($data['interval'] ?? 1),
-            isset($data['count']) ? (int) $data['count'] : null,
+            self::int($data, 'interval', 1, 1, RecurrenceRule::MAX_INTERVAL),
+            array_key_exists('count', $data) ? self::int($data, 'count', null, 1, PHP_INT_MAX) : null,
             $until,
-            array_map(static fn ($s) => ByDay::parse((string) $s), self::list($data, 'by_day', true)),
-            array_map('intval', self::list($data, 'by_month_day', true)),
-            isset($data['wkst']) ? Weekday::fromCode(self::string($data, 'wkst')) : Weekday::MO,
+            array_map(static fn (string $s) => ByDay::parse($s), self::strings($data, 'by_day')),
+            array_map(static fn ($d) => self::intValue($d, 'by_month_day', -31, 31), self::list($data, 'by_month_day', true)),
+            array_key_exists('wkst', $data) ? Weekday::fromCode(self::string($data, 'wkst')) : Weekday::MO,
         );
     }
 

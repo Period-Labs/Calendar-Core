@@ -9,6 +9,7 @@ use Period\CalendarCore\CalendarCoreException;
 use Period\CalendarCore\Holiday\Closure;
 use Period\CalendarCore\Holiday\StaticHolidayProvider;
 use Period\CalendarCore\Interval\ConflictDetector;
+use Period\CalendarCore\Limits;
 use Period\CalendarCore\Interval\IntervalSet;
 use Period\CalendarCore\Recurrence\Expander;
 use Period\CalendarCore\Recurrence\Occurrence;
@@ -110,7 +111,7 @@ final class CoreOperations
     {
         $s = Codec::object(Codec::field($in, 'series'));
         $rule = isset($s['rule']) ? Codec::rule(Codec::object($s['rule'])) : null;
-        $dates = static fn (string $key) => array_map(static fn ($d) => CivilDate::parse((string) $d), Codec::list($s, $key, true));
+        $dates = static fn (string $key) => array_map(static fn (string $d) => CivilDate::parse($d), Codec::strings($s, $key));
         $start = CivilDate::parse(Codec::string($s, 'start_date'));
         if (isset($s['start_time'])) {
             $series = RecurrenceSeries::timed(
@@ -125,10 +126,11 @@ final class CoreOperations
             );
             $window = isset($in['window']) ? Codec::interval(Codec::object($in['window'])) : null;
         } else {
-            $series = RecurrenceSeries::allDay($start, (int) ($s['days'] ?? 1), $rule, $dates('rdates'), $dates('exdates'));
+            $series = RecurrenceSeries::allDay($start, Codec::int($s, 'days', 1, 1, 36600), $rule, $dates('rdates'), $dates('exdates'));
             $window = isset($in['window']) ? Codec::dateRange(Codec::object($in['window'])) : null;
         }
-        $occurrences = (new Expander($this->zones))->expand($series, $window, (int) ($in['max_occurrences'] ?? Expander::DEFAULT_MAX_OCCURRENCES));
+        $max = Codec::int($in, 'max_occurrences', Limits::DEFAULT_MAX_OCCURRENCES, 1, Limits::MAX_OCCURRENCES);
+        $occurrences = (new Expander($this->zones))->expand($series, $window, $max);
         return ['occurrences' => array_map(static function (Occurrence $o) {
             if ($o->dates !== null) {
                 return ['original_date' => $o->originalDate->toString(), 'start_date' => $o->dates->start->toString(), 'end_date' => $o->dates->end->toString()];
@@ -148,7 +150,7 @@ final class CoreOperations
     {
         $closures = array_map(static function ($c) {
             $c = Codec::object($c);
-            return new Closure(CivilDate::parse(Codec::string($c, 'date')), (string) ($c['label'] ?? ''), (string) ($c['source'] ?? ''));
+            return new Closure(CivilDate::parse(Codec::string($c, 'date')), Codec::optionalString($c, 'label'), Codec::optionalString($c, 'source'));
         }, Codec::list($in, 'closures', true));
         $query = new AvailabilityQuery(
             Codec::string($in, 'zone'),
@@ -161,6 +163,7 @@ final class CoreOperations
             Codec::duration($in, 'buffer_after'),
             Codec::duration($in, 'slot_length'),
             Codec::duration($in, 'slot_step'),
+            Codec::int($in, 'max_slots', Limits::DEFAULT_MAX_SLOTS, 1, Limits::DEFAULT_MAX_SLOTS),
         );
         $r = (new AvailabilityCalculator($this->zones))->compute($query);
         return [
