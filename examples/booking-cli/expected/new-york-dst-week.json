@@ -1,0 +1,36 @@
+{
+    "practitioner": "Example Night Desk (fictional)",
+    "timezone": "America/New_York",
+    "week": {
+        "start": "2026-03-08",
+        "end": "2026-03-15"
+    },
+    "double_bookings": [],
+    "slot_count": 4,
+    "slots_by_local_date": {
+        "2026-03-08": [
+            {
+                "label": "01:00",
+                "utc_start": "2026-03-08T06:00:00Z",
+                "utc_end": "2026-03-08T07:00:00Z"
+            },
+            {
+                "label": "03:00",
+                "utc_start": "2026-03-08T07:00:00Z",
+                "utc_end": "2026-03-08T08:00:00Z"
+            }
+        ],
+        "2026-03-09": [
+            {
+                "label": "09:00",
+                "utc_start": "2026-03-09T13:00:00Z",
+                "utc_end": "2026-03-09T14:00:00Z"
+            },
+            {
+                "label": "10:00",
+                "utc_start": "2026-03-09T14:00:00Z",
+                "utc_end": "2026-03-09T15:00:00Z"
+            }
+        ]
+    }
+}

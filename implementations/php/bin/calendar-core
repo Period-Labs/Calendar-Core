@@ -1,0 +1,25 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+// Process transport for the IO contract: one request envelope on stdin, one response envelope on stdout.
+// Exit status: 0 ok, 1 contract error (response still written), 2 malformed JSON.
+
+use Period\CalendarCore\Adapter\ICalendar\ICalendarOperations;
+use Period\CalendarCore\Io\CoreOperations;
+use Period\CalendarCore\Io\Dispatcher;
+use Period\CalendarCore\Zone\SystemZoneRulesProvider;
+
+require dirname(__DIR__) . '/autoload.php';
+
+$request = json_decode(stream_get_contents(STDIN), true);
+if (!is_array($request)) {
+    fwrite(STDERR, "Request is not a JSON object\n");
+    exit(2);
+}
+$dispatcher = (new Dispatcher())
+    ->register((new CoreOperations(new SystemZoneRulesProvider()))->handlers())
+    ->register(ICalendarOperations::handlers());
+$response = $dispatcher->handle($request);
+echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+exit($response['ok'] ? 0 : 1);

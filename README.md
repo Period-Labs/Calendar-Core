@@ -27,6 +27,20 @@ Calendar Core is a project-independent foundation for representing and processin
 
 Use PDM for canonical specifications and verification plans. Work should establish a domain model, explicit invariants, contracts, test vectors and staged implementation plan before selecting a runtime architecture.
 
+Current draft deliverables (WO-20261211-001, branch `feature/calendar-core-mvp`):
+
+| Layer | Location |
+|---|---|
+| Core Idea — specification | [docs/spec/calendar-core-spec.md](docs/spec/calendar-core-spec.md) |
+| Core Idea — IO contract | [docs/spec/calendar-core-io-contract-spec.md](docs/spec/calendar-core-io-contract-spec.md) |
+| Core Idea — standards scope | [docs/spec/calendar-core-standards-conformance-spec.md](docs/spec/calendar-core-standards-conformance-spec.md) |
+| Core Idea — conformance vectors | [conformance/vectors/](conformance/vectors/) |
+| Decisions | [docs/decisions/](docs/decisions/) |
+| Use case comparison, MVP plan | [docs/planning/](docs/planning/) |
+| Verification plan | [docs/quality/calendar-core-test-plan.md](docs/quality/calendar-core-test-plan.md) |
+| Core Implementation (PHP reference) | [implementations/php/](implementations/php/) — `php implementations/php/tests/run.php` |
+| Application example | [examples/booking-cli/](examples/booking-cli/) |
+
 Repository references (read-only):
 - https://github.com/Period-Inc/scheduler
 - https://github.com/Period-Inc/168-Planner
