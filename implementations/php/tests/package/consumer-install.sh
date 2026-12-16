@@ -6,6 +6,7 @@
 #   COMPOSER_BIN="php /path/composer.phar" ...                          (default: composer)
 #
 # Everything happens in a temporary directory: branches and tags are created only in a temporary clone.
+# Because of that, GitHub itself (authentication, the zip it serves) is NOT covered: see the design ADR, section 8.
 # No network: Packagist is disabled and HTTP(S) is pointed at a closed local port, so any lookup would fail.
 set -euo pipefail
 
@@ -38,12 +39,12 @@ mkdir "$dist"
 git -C "$repo" archive "$sha" | tar -x -C "$dist"
 vectors=$(php -r '$n = 0; foreach (glob($argv[1] . "/conformance/vectors/*.json") as $f) { $n += count(json_decode(file_get_contents($f), true)["cases"]); } echo $n;' "$dist")
 
-# consumer <dir> <repository-json> <constraint> [platform-php]
+# consumer <dir> <repository-json> <constraint> [platform-json]
 consumer() {
   mkdir "$1"
   php -r '
     [, $dir, $repo, $constraint, $platform] = $argv;
-    $config = $platform === "" ? new stdClass() : ["platform" => ["php" => $platform, "php-64bit" => $platform]];
+    $config = $platform === "" ? new stdClass() : ["platform" => json_decode($platform, true, 8, JSON_THROW_ON_ERROR)];
     file_put_contents("$dir/composer.json", json_encode([
       "repositories" => [json_decode($repo), ["packagist.org" => false]],
       "require" => ["period/calendar-core" => $constraint], "config" => $config]));
@@ -91,20 +92,54 @@ git clone -q "$repo" "$work/tree"
 for d in docs/spec conformance implementations examples; do
   diff -r "$work/tree/$d" "$p/$d" > "$work/log" || die "archive: $d differs from the commit"
 done
-for d in .github .gitattributes docs/decisions docs/planning docs/quality docs/work-orders; do
-  [[ ! -e $p/$d ]] || die "archive: $d must not be shipped"
-done
-ok "archive ships spec, vectors, implementation and examples unchanged, without operations records"
+ok "archive ships spec, vectors, implementation and examples unchanged"
+
+# Allowlist, so that a new top-level entry or docs/ section fails here until someone decides whether to ship it.
+allowed='README.md
+composer.json
+conformance
+conformance/vectors
+docs
+docs/spec
+examples
+examples/booking-cli
+implementations
+implementations/php'
+shipped=$(cd "$p" && find . -mindepth 1 -maxdepth 2 | sed 's|^\./||' | LC_ALL=C sort)
+diff <(echo "$allowed") <(echo "$shipped") > "$work/log" || die "archive: contents differ from the allowlist (> = not allowed, < = missing)"
+ok "archive contains only allowlisted entries"
+
+# Relative links in shipped Markdown must resolve inside the package.
+php -r '
+  $root = $argv[1]; $n = 0; $broken = [];
+  foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $f) {
+    if ($f->getExtension() !== "md") { continue; }
+    preg_match_all("/\]\(([^)\s]+)\)/", file_get_contents((string) $f), $m);
+    foreach ($m[1] as $link) {
+      $path = explode("#", $link)[0];
+      if ($path === "" || preg_match("/^[a-z]+:/i", $path)) { continue; }
+      $n++;
+      if (!file_exists($f->getPath() . "/" . $path)) { $broken[] = substr((string) $f, strlen($root) + 1) . " -> $link"; }
+    }
+  }
+  echo implode("\n", $broken ?: ["$n relative links resolve"]), "\n";
+  exit($broken || $n === 0 ? 1 : 0);
+' "$p" > "$work/log" || die "archive: broken links in shipped Markdown"
+ok "archive documentation: $(cat "$work/log")"
 php "$p/implementations/php/tests/run.php" > "$work/out" 2>&1 || { cat "$work/out" >&2; die "archive: full test suite"; }
 ok "full suite from the installed package: $(tail -1 "$work/out")"
 
-# Unsupported PHP is refused at install time, not at run time.
-for v in 8.0.30 9.0.0; do
-  c=$work/consumer-php-$v
-  consumer "$c" "$git_repo" '^0.1' "$v"
-  if run install --working-dir "$c"; then die "PHP $v must be refused"; fi
-  grep -q 'requires php' "$work/log" || die "PHP $v refused for another reason"
-  ok "PHP $v is refused"
-done
+# Unsupported platforms are refused at install time, not at run time. Each case breaks one requirement only.
+while IFS='|' read -r label platform reason; do
+  c=$work/consumer-$label
+  consumer "$c" "$git_repo" '^0.1' "$platform"
+  if run install --working-dir "$c"; then die "$label must be refused"; fi
+  grep -qF "requires $reason " "$work/log" || die "$label refused for another reason than '$reason'"
+  ok "$label is refused (requires $reason)"
+done <<'LIST'
+php-8.0|{"php":"8.0.30","php-64bit":"8.3.0"}|php ^8.1
+php-9.0|{"php":"9.0.0","php-64bit":"8.3.0"}|php ^8.1
+php-32bit|{"php":"8.3.0","php-64bit":false}|php-64bit ^8.1
+LIST
 
 echo "package: $passed passed, 0 failed (commit $sha, $("${composer[@]}" --version 2>/dev/null | head -1))"

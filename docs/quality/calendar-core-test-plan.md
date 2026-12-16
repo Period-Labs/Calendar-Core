@@ -96,7 +96,7 @@ relations:
 
 `implementations/php/tests/package/consumer-install.sh`。受入条件 PKG-01〜08 は [Composer 配布設計 ADR](../decisions/2026-12-16-composer-distribution-design-decision.md) にある。件数は全テスト（`run.php`）とは別に数える。
 
-検出力の確認（2026-12-16）: autoload の誤り、branch alias の誤り、CLI パスの誤り、PHP 上限の欠落、依存の追加、ベクトルの欠落、`autoload.php` の欠落、運用記録の混入、上限値の改変をそれぞれ加え、すべて FAIL になった。
+検出力の確認（2026-12-16）: autoload の誤り、branch alias の誤り、CLI パスの誤り、PHP 上限の欠落、依存の追加、ベクトルの欠落、`autoload.php` の欠落、運用記録の混入、上限値の改変をそれぞれ加え、すべて FAIL になった。監査 P2〜P4 の対応後は、新しい運用記録（`ops/`、`docs/operations/`）の混入、リンク切れ、`php` と `php-64bit` の片方だけの欠落も FAIL になる。
 
 ### 監査 round 1 の回帰確認
 

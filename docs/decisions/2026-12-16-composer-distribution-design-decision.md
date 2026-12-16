@@ -55,7 +55,9 @@ relations:
 | `docs/spec`、`conformance`、`implementations`（テストを含む）、`examples`、`README.md`、`composer.json` | `.github`、`.gitattributes`、`docs/decisions`、`docs/planning`、`docs/quality`、`docs/work-orders` |
 
 - 仕様・ベクトル・実装・テストを同梱するので、利用者は導入物だけで適合を確認できる。
-- 運用記録（Work Order、計画）は利用者に渡さない。ただし git から取得する source 導入では全ファイルが入る。秘匿の手段ではない。
+- 運用記録（Work Order、計画）は利用者に渡さない。ただし source 導入（§5 の deploy key の場合）では全ファイルが入る。秘匿の手段ではない。
+- 受入試験は、dist の内容を許可リストと照合する。新しい項目を加えると、配布するかどうかを決めて許可リストか `.gitattributes` を直すまで失敗する（監査 P2）。
+- 配布する文書から運用記録を参照する場合は GitHub の URL を使う（監査 P3）。
 
 ### 4. 版
 
@@ -67,20 +69,39 @@ relations:
 
 ### 5. private 配布
 
-利用者の `composer.json`（例。既存アプリには適用していない）:
+設定は、利用者が GitHub に認証する方法で分ける（既存アプリには適用していない）。
+
+| 認証 | `repositories` の `type` | 導入方法 | 運用記録（§3 の「含めない」もの） |
+|---|---|---|---|
+| deploy key など、git の認証だけ | **`git`** | source（git clone） | **入る** |
+| API を使える token | `vcs` | dist（GitHub の zip） | 入らない |
+
+deploy key の場合:
 
 ```json
 {
-  "repositories": [{"type": "vcs", "url": "git@github.com:Period-Labs/Calendar-Core.git"}],
+  "repositories": [{"type": "git", "url": "git@github.com:Period-Labs/Calendar-Core.git"}],
   "require": {"period/calendar-core": "^0.1"}
 }
 ```
 
+token の場合（token は環境変数 `COMPOSER_AUTH` の `github-oauth` で渡す）:
+
+```json
+{
+  "repositories": [{"type": "vcs", "url": "https://github.com/Period-Labs/Calendar-Core.git"}],
+  "require": {"period/calendar-core": "^0.1"}
+}
+```
+
+- **deploy key で `vcs` を使わない**（監査 P1）。lock の作成までは成功するが、Composer は GitHub API の zip を取りに行き、404 で失敗する。Composer 2.11.4 は、既定では source に切り替えない。
+  - `vcs` のまま使う必要がある場合は、利用者側で `"config": {"preferred-install": {"period/calendar-core": "source"}}` を指定する。
+  - lock には取得元が記録される。`vcs` で作った lock を deploy key だけの環境（CI や本番）で使うと同じ失敗になるため、導入するすべての環境で使える方法を選ぶ。
 - tag がない間は `"dev-main#<監査済み SHA>"` と書き、`composer.lock` を commit する。
   - 導入できるのは、ルートに `composer.json` がある commit だけである。現在の main `7631dcc` は導入できない。
   - `#<SHA>` で固定しても、Composer は依存や autoload の定義を branch の先頭から読む。将来それらを変えると食い違うため、恒久的には tag を使う。
-- 認証は、読み取り専用の deploy key か、このリポジトリだけに限定した token を使う。token は `COMPOSER_AUTH` などの環境で渡し、`composer.json` や lock、リポジトリに書かない。
-- **依存関係のすり替え対策**: `repositories` に上の VCS を必ず書く。Composer 2 は、先に書いたリポジトリにある名前を Packagist で探さない。書き忘れると、Packagist に同名のパッケージが登録された場合にそちらが入り得る。この指定は利用者のルート定義でしか効かないため、導入手順に明記する。
+- deploy key は読み取り専用とし、token はこのリポジトリの読み取りだけに限定する。どちらも `composer.json` や lock、リポジトリに書かない。
+- **依存関係のすり替え対策**: `repositories` に上の設定を必ず書く。Composer 2 は、先に書いたリポジトリにある名前を Packagist で探さない。書き忘れると、Packagist に同名のパッケージが登録された場合にそちらが入り得る。この指定は利用者のルート定義でしか効かないため、導入手順に明記する。
 - Satis や Private Packagist は、利用者やパッケージが増えてから検討する。
 
 ### 6. ライセンス
@@ -110,9 +131,11 @@ php vendor/period/calendar-core/implementations/php/tests/run.php
 | PKG-03 | 利用者の `vendor/autoload.php` だけで `src` の全型を読み込める（`--classmap-authoritative`） |
 | PKG-04 | 同じ autoload で、同梱の適合ベクトルが全件通る |
 | PKG-05 | `vendor/bin/calendar-core` が終了コード 0 / 1 / 2 を規定どおり返す |
-| PKG-06 | dist の仕様・ベクトル・実装・実行例が commit と同一で、運用記録を含まない |
+| PKG-06 | dist の仕様・ベクトル・実装・実行例が commit と同一で、上位 2 階層が許可リストと一致する。同梱文書の相対リンクがすべて dist 内で解決する |
 | PKG-07 | 導入物の中で全テストが通る |
-| PKG-08 | PHP 8.0 と 9.0 への導入が拒否される |
+| PKG-08 | PHP 8.0、PHP 9.0、32 bit への導入が、それぞれ `php`・`php-64bit` の条件だけを理由に拒否される |
+
+**この試験で検出できないもの**: リポジトリはローカルの `type: git` と `git archive` で代用するため、GitHub の認証、`vcs` ドライバの挙動、GitHub が作る zip は通らない。監査 P1 の失敗もここでは検出できない。§5 の設定を変える場合は、実際の GitHub から導入して確かめる。
 
 ## Alternatives
 
@@ -130,7 +153,8 @@ php vendor/period/calendar-core/implementations/php/tests/run.php
 
 | 項目 | 状態 |
 |---|---|
-| GitHub からの実際の導入（認証、zip の取得） | 未検証。受入試験はローカルの git と `git archive` を使う。最初の利用者を決めた後に確認する |
+| GitHub からの実際の導入（git の認証だけ） | 確認済み（2026-12-16、`b935889`）。`git` は既定設定で成功、`vcs` は既定設定で 404、`vcs` + `preferred-install: source` は成功。git の認証は HTTPS で代用し、実際の deploy key は使っていない |
+| GitHub からの実際の導入（token と zip） | 導入操作は未検証。zip の中身からの導入は Evaluator B が確認済み。最初の利用者を決めた後に確認する |
 | 最初の tag と版 `v0.1.0` | Owner の承認待ち |
 | ライセンスと組織間の利用 | Owner の判断待ち |
 | Windows・32 bit | Windows は未検証。32 bit は `php-64bit` で拒否する |
