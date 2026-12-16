@@ -27,7 +27,7 @@ Calendar Core is a project-independent foundation for representing and processin
 
 Use PDM for canonical specifications and verification plans. Work should establish a domain model, explicit invariants, contracts, test vectors and staged implementation plan before selecting a runtime architecture.
 
-Current draft deliverables (WO-20261211-001, branch `feature/calendar-core-mvp`):
+Current deliverables (WO-20261211-001):
 
 | Layer | Location |
 |---|---|
@@ -39,6 +39,7 @@ Current draft deliverables (WO-20261211-001, branch `feature/calendar-core-mvp`)
 | Use case comparison, MVP plan | [docs/planning/](docs/planning/) |
 | Verification plan | [docs/quality/calendar-core-test-plan.md](docs/quality/calendar-core-test-plan.md) |
 | Core Implementation (PHP reference) | [implementations/php/](implementations/php/) — `php implementations/php/tests/run.php` |
+| Composer package (private, unreleased) | [composer.json](composer.json) — [usage](implementations/php/README.md#composer) |
 | Application example | [examples/booking-cli/](examples/booking-cli/) |
 
 Repository references (read-only):
