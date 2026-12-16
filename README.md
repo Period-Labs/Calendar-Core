@@ -27,7 +27,7 @@ Calendar Core is a project-independent foundation for representing and processin
 
 Use PDM for canonical specifications and verification plans. Work should establish a domain model, explicit invariants, contracts, test vectors and staged implementation plan before selecting a runtime architecture.
 
-Current draft deliverables (WO-20261211-001, branch `feature/calendar-core-mvp`):
+Current deliverables (WO-20261211-001):
 
 | Layer | Location |
 |---|---|
@@ -35,10 +35,11 @@ Current draft deliverables (WO-20261211-001, branch `feature/calendar-core-mvp`)
 | Core Idea — IO contract | [docs/spec/calendar-core-io-contract-spec.md](docs/spec/calendar-core-io-contract-spec.md) |
 | Core Idea — standards scope | [docs/spec/calendar-core-standards-conformance-spec.md](docs/spec/calendar-core-standards-conformance-spec.md) |
 | Core Idea — conformance vectors | [conformance/vectors/](conformance/vectors/) |
-| Decisions | [docs/decisions/](docs/decisions/) |
-| Use case comparison, MVP plan | [docs/planning/](docs/planning/) |
-| Verification plan | [docs/quality/calendar-core-test-plan.md](docs/quality/calendar-core-test-plan.md) |
+| Decisions | [docs/decisions/](https://github.com/Period-Labs/Calendar-Core/tree/main/docs/decisions) (repository only) |
+| Use case comparison, MVP plan | [docs/planning/](https://github.com/Period-Labs/Calendar-Core/tree/main/docs/planning) (repository only) |
+| Verification plan | [docs/quality/calendar-core-test-plan.md](https://github.com/Period-Labs/Calendar-Core/blob/main/docs/quality/calendar-core-test-plan.md) (repository only) |
 | Core Implementation (PHP reference) | [implementations/php/](implementations/php/) — `php implementations/php/tests/run.php` |
+| Composer package (private, unreleased) | [composer.json](composer.json) — [usage](implementations/php/README.md#composer) |
 | Application example | [examples/booking-cli/](examples/booking-cli/) |
 
 Repository references (read-only):
@@ -52,4 +53,4 @@ Repository references (read-only):
 
 起動・再開・各作業完了時に GitHub 上の main の `docs/work-orders/index.md` を直接取得し、未処理 Work Order とリンク先 Issue 全文・コメントを確認する。ローカルの古いファイルだけで判断しない。受領したら Issue に担当・開始・予定成果物を報告し、終了時にコミット/PR・テスト・阻害事項・残務を報告する。指令台帳を確認できない場合はその旨を報告し、勝手に完了扱いにしない。実行中の作業を壊す pull/reset は禁止。実装のpushは最新mainとの整合を確認し、必要なら作業ブランチを使用する。待機中の自動取得は外部実行トリガーが必要であり、この規定だけでは起動しない。
 
-正式な受付台帳: [docs/work-orders/index.md](docs/work-orders/index.md)。
+正式な受付台帳: [docs/work-orders/index.md](https://github.com/Period-Labs/Calendar-Core/blob/main/docs/work-orders/index.md)（リポジトリにのみ存在）。

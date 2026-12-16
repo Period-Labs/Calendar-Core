@@ -1,0 +1,9 @@
+# Contents of the distribution archive (git archive, GitHub zipball, Composer "dist").
+# Shipped: canonical specification, conformance vectors, PHP reference implementation, its tests, examples.
+# Not shipped: repository operations and project management records.
+/.github             export-ignore
+/.gitattributes      export-ignore
+/docs/decisions      export-ignore
+/docs/planning       export-ignore
+/docs/quality        export-ignore
+/docs/work-orders    export-ignore

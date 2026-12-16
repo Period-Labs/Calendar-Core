@@ -1,6 +1,6 @@
 # Calendar Core Work Order Index
 
-Updated: 2026-12-15 (JST)
+Updated: 2026-12-16 (JST)
 
 ## 指令受付・実行ルール
 
@@ -9,6 +9,6 @@ Updated: 2026-12-15 (JST)
 
 | Work Order | 対象 | 状態 | 指令 |
 |---|---|---|---|
-| WO-20261211-001 | 独立Calendar Core 基本仕様・公開契約・MVP設計 | main 統合済（`7631dcc`）・main CI 成功・B の merge 証跡検証待ち | [#1](https://github.com/Period-Labs/Calendar-Core/issues/1) |
+| WO-20261211-001 | 独立Calendar Core 基本仕様・公開契約・MVP設計 | main 統合済・B ACCEPT / Composer 配布設計の監査指摘 P1–P4 を修正、再確認待ち | [#1](https://github.com/Period-Labs/Calendar-Core/issues/1) |
 
-個別指令の正本はリンク先 Issue 本文・コメント。Schedulerの開発は保留。既存アプリの変更は禁止。実行ノード: mvvk / labs-cal-A（Executor）、labs-cal-B（独立Evaluator）。第1回監査・F1–F11対応、第2回監査・N1–N3対応、[最終再監査 ACCEPT](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7690177080)（exact `2974923e7ad8959944f47b84c1548ed7bba798e5`）。[Owner GO](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7714413868) で ADR 案 E を採択し、[PR #3](https://github.com/Period-Labs/Calendar-Core/pull/3) を merge commit `7631dcc1ddfcbf4031900698d85e52069ecb36d8`（親: main `d2551e0` と監査済み `2974923`）で統合した。main CI（run 49449014857）は PHP 8.1/8.2/8.3 で 181 passed。B が merge 証跡を検証する。OQ-01–15 と I1 は別途追跡する。release 形態・tag・配備・公開範囲の変更・既存アプリの変更は未承認（[release・利用者統合 packet](../planning/2026-12-15-calendar-core-release-integration-packet.md) で提案中）。
+個別指令の正本はリンク先 Issue 本文・コメント。Schedulerの開発は保留。既存アプリの変更は禁止。実行ノード: mvvk / labs-cal-A（Executor）、labs-cal-B（独立Evaluator）。第1回監査・F1–F11対応、第2回監査・N1–N3対応、[最終再監査 ACCEPT](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7690177080)（exact `2974923e7ad8959944f47b84c1548ed7bba798e5`）。[Owner GO](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7714413868) で ADR 案 E を採択し、[PR #3](https://github.com/Period-Labs/Calendar-Core/pull/3) を merge commit `7631dcc1ddfcbf4031900698d85e52069ecb36d8`（親: main `d2551e0` と監査済み `2974923`）で統合した。main CI（run 49449014857）は PHP 8.1/8.2/8.3 で 181 passed。[B の統合検証 ACCEPT](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7766634866)。[Owner GO](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7721746061) により A が [Composer 配布設計](../decisions/2026-12-16-composer-distribution-design-decision.md) を別 PR で作成した。[B の監査](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7769439844) は REVISE（P1–P4）。A が修正し、B が新しい固定 SHA を確認する。OQ-01–15 と I1 は別途追跡する。配布設計の merge・tag・release・配備・公開範囲の変更・既存アプリの変更は未承認（[release・利用者統合 packet](../planning/2026-12-15-calendar-core-release-integration-packet.md) で提案中）。

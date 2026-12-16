@@ -1,0 +1,25 @@
+{
+    "name": "period/calendar-core",
+    "description": "Calendar Core: language-neutral time semantics, IO contract and conformance vectors, with the PHP reference implementation. No runtime dependencies.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.1",
+        "php-64bit": "^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Period\\CalendarCore\\": "implementations/php/src/"
+        }
+    },
+    "bin": ["implementations/php/bin/calendar-core"],
+    "scripts": {
+        "test": "@php implementations/php/tests/run.php",
+        "test-package": "bash implementations/php/tests/package/consumer-install.sh"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    }
+}

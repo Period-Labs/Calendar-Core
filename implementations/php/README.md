@@ -25,4 +25,42 @@ echo '{"contract":"calendar-core-io/0.1","operation":"week.range","input":{"date
 
 The last line of `tests/run.php` names the IANA tzdata release in use (e.g. `iana-2026f`), as evidence for ST-11.
 
-Without Composer, `require 'autoload.php'`. With Composer, PSR-4 `Period\CalendarCore\` → `src/`.
+Without Composer, `require 'autoload.php'`.
+
+## Composer
+
+The package `period/calendar-core` is defined by the `composer.json` at the repository root (private, no release yet).
+Consumers need the repository entry in their own root `composer.json`; without it Composer would look the name up on Packagist.
+
+The entry depends on how the consumer authenticates to GitHub.
+
+**Deploy key or other git-only access** — use `"type": "git"`. Composer clones the repository, so the installed
+copy also contains the files left out of the archive (project records under `docs/`).
+
+```json
+{
+  "repositories": [{"type": "git", "url": "git@github.com:Period-Labs/Calendar-Core.git"}],
+  "require": {"period/calendar-core": "dev-main#<audited commit>"}
+}
+```
+
+Do not use `"type": "vcs"` with git-only access: resolving succeeds, then the download of GitHub's zip fails with 404.
+
+**Access token** — use `"type": "vcs"`. Composer downloads GitHub's zip through the API. Pass the token in the
+environment, never in a committed file: `COMPOSER_AUTH='{"github-oauth":{"github.com":"<token>"}}'`.
+
+```json
+{
+  "repositories": [{"type": "vcs", "url": "https://github.com/Period-Labs/Calendar-Core.git"}],
+  "require": {"period/calendar-core": "dev-main#<audited commit>"}
+}
+```
+
+After installing, run the conformance suite on the target machine and keep its last line (PHP and tzdata versions):
+
+```sh
+php vendor/period/calendar-core/implementations/php/tests/run.php
+```
+
+Design and acceptance criteria: [Composer distribution design](https://github.com/Period-Labs/Calendar-Core/blob/main/docs/decisions/2026-12-16-composer-distribution-design-decision.md) (draft, repository only).
+Acceptance test: `bash implementations/php/tests/package/consumer-install.sh` (needs Composer 2 and git; tests the committed state).
