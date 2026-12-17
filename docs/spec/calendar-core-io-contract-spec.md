@@ -4,9 +4,9 @@ id: calendar-core-io-contract-spec
 name: Calendar Core IO Contract Specification
 slug: calendar-core-io-contract-spec
 type: specification.core
-status: draft
+status: active
 created_at: 2026-12-14
-updated_at: 2026-12-14
+updated_at: 2026-12-17
 owners: [period-labs]
 scope: "Core Idea: language-neutral data and IO contract calendar-core-io/0.1"
 relations:
@@ -15,6 +15,8 @@ relations:
 ---
 
 # Calendar Core IO 契約（calendar-core-io/0.1）
+
+状態: **リリース済み**。パッケージ `v0.1.0`（commit `30ffba07d5a8aba53028d49b1d7bdeebddc2fa91`）をもって `0.1` をリリース済みの契約として確定した（Owner GO: [Issue #1 コメント 7798192597](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7798192597)、2026-12-17）。以後の改訂には IO-V-01 を適用し、IO-V-03 の「版番号を上げない改訂」は使わない。IO-V-02 の「Draft」は 1.0 の条件（独立監査とテストベクトル凍結）を満たす前の段階を指し、IO-V-01 の適用を免除しない。
 
 ## Purpose
 
@@ -136,7 +138,9 @@ Core 仕様 CC-X-03〜08 の上限は本契約の一部であり、全実装で�
 - **IO-V-02** 0.x の間は Draft。0.x → 1.0 は独立監査とテストベクトル凍結を条件とする。
 - **IO-V-03** 未リリースの `0.1` を監査に基づいて改訂する場合は、版番号を上げず、下の改訂履歴に記録する。リリース後の改訂には IO-V-01 を適用する。
 
-### 改訂履歴（0.1、未リリース）
+### 改訂履歴（0.1）
+
+次の 2 件は、どちらもリリース前に IO-V-03 に基づいて行った改訂である。`v0.1.0` のリリース後の改訂はない。
 
 | 日付 | 根拠 | 変更 |
 |---|---|---|

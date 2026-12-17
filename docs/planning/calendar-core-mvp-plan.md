@@ -6,7 +6,7 @@ slug: calendar-core-mvp-plan
 type: planning.plan
 status: draft
 created_at: 2026-12-14
-updated_at: 2026-12-14
+updated_at: 2026-12-17
 owners: [period-labs]
 relations:
   - {type: depends_on, target: calendar-core-spec}
@@ -57,9 +57,9 @@ MVP に含まない: 永続化、予約の原子性・容量、通知、UI、YEA
 
 次段（本 PR 後、Owner 承認と別 Work Order が前提）:
 
-10. 独立監査（別 Actor）の指摘反映、ベクトル凍結 → IO 契約 1.0 判断
+10. 独立監査（別 Actor）の指摘反映（完了）、ベクトル凍結 → IO 契約 1.0 判断（未決。IO 契約 `0.1` は `v0.1.0` でリリース済み）
 11. 未決事項 OQ-03（YEARLY 等）、OQ-04（個別出現の上書き）、OQ-06（Reservation Port 契約）の要否判断
-12. 第二実装（TypeScript）の要否判断、release 形態（composer.json 配置 / subtree split）決定
+12. 第二実装（TypeScript）の要否判断、release 形態の決定（release 形態は決定済み: ルートの `composer.json`、`v0.1.0`）
 13. 各アプリ側 adapter（別 Work Order。既存アプリ変更はその承認後）
 
 ## Dependencies
@@ -75,5 +75,5 @@ MVP 完了の条件:
 
 - [x] 全 Core ベクトル・adapter ベクトル・単体/性質テスト・実行例が CI（PHP 8.1/8.2/8.3）で通過
 - [x] 仕様の各要件 ID に対応する検証が test plan に記載
-- [ ] 独立監査の完了と指摘の解消
-- [ ] Owner による ADR 採択
+- [x] 独立監査の完了と指摘の解消（[B ACCEPT](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7690177080)、`2974923`）
+- [x] Owner による言語 ADR の採択（[Owner GO](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7714413868)、案 E）

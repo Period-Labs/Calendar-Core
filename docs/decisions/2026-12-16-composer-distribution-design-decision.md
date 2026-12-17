@@ -4,9 +4,9 @@ id: composer-distribution-design-decision
 name: Composer Distribution Design Decision
 slug: composer-distribution-design-decision
 type: architecture.decision
-status: draft
+status: active
 created_at: 2026-12-16
-updated_at: 2026-12-16
+updated_at: 2026-12-17
 owners: [period-labs]
 relations:
   - {type: depends_on, target: implementation-language-and-distribution-decision}
@@ -16,13 +16,13 @@ relations:
 
 # ADR: Composer 配布設計
 
-状態: **提案（Draft）— 独立レビューと Owner 判断待ち**。方向 R-a（ルートの `composer.json`）は Owner GO（[Issue #1 コメント 7721746061](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7721746061)）で指示された。本 ADR はその具体化であり、tag・release・公開・公開範囲の変更・既存アプリの変更を許可しない。
+状態: **採択（Active）** — 方向 R-a（ルートの `composer.json`）は Owner GO（[Issue #1 コメント 7721746061](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7721746061)）で指示された。具体化した本 ADR は、Evaluator B の ACCEPT（[コメント 7770996386](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7770996386)、`851c9aa`）と Owner GO（[コメント 7773225688](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7773225688)）を経て main に統合し（PR #5、merge commit `30ffba0`）、同じ commit を `v0.1.0` として private release した（[B の release 監査 ACCEPT](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7792160744)）。本 ADR は、以後の tag・release・公開範囲の変更・既存アプリの変更を許可しない。
 
 ## Context
 
 - 正本は言語非依存の仕様・IO 契約・ベクトルで、PHP は参照実装である（ADR 案 E）。配布の都合で正本を変えない。
 - Composer の VCS 参照は、リポジトリのルートにある `composer.json` だけを読む。従来の `implementations/php/composer.json` は VCS 参照では使えない。
-- リポジトリは private で、tag・release・ライセンス表示はない。利用者はまだいない。
+- 設計時点（2026-12-16）で、リポジトリは private で、tag・release・ライセンス表示はない。利用者はまだいない。
 
 ## Decision
 
@@ -61,10 +61,10 @@ relations:
 
 ### 4. 版
 
-- 最初の tag の候補は `v0.1.0` とする。tag は Owner の承認後に付ける。
+- 最初の tag は `v0.1.0`（annotated、commit `30ffba0`）である。以後の tag も Owner の承認後に付ける。
 - パッケージの版は SemVer とし、IO 契約の版（`calendar-core-io/0.1`）とは別に管理する。0.x の間は MINOR で互換性を壊してよく、`^0.1` は 0.2 を受け入れない。
 - tag は監査済みの commit にだけ付け、付け替えない。
-- tag を付けるまでは `dev-main` に `0.1.x-dev` の別名（branch alias）を付ける。最初の `0.2` 系に進む時に別名も更新する。
+- 未 release の main を参照できるように、`dev-main` に `0.1.x-dev` の別名（branch alias）を付ける。最初の `0.2` 系に進む時に別名も更新する。
 - 言語ごとに版を分ける必要が出たら、PHP 以外の tag に接頭辞（例: `ts-v0.1.0`）を付ける。Composer はこれを版として扱わない。
 
 ### 5. private 配布
@@ -97,8 +97,8 @@ token の場合（token は環境変数 `COMPOSER_AUTH` の `github-oauth` で�
 - **deploy key で `vcs` を使わない**（監査 P1）。lock の作成までは成功するが、Composer は GitHub API の zip を取りに行き、404 で失敗する。Composer 2.11.4 は、既定では source に切り替えない。
   - `vcs` のまま使う必要がある場合は、利用者側で `"config": {"preferred-install": {"period/calendar-core": "source"}}` を指定する。
   - lock には取得元が記録される。`vcs` で作った lock を deploy key だけの環境（CI や本番）で使うと同じ失敗になるため、導入するすべての環境で使える方法を選ぶ。
-- tag がない間は `"dev-main#<監査済み SHA>"` と書き、`composer.lock` を commit する。
-  - 導入できるのは、ルートに `composer.json` がある commit だけである。現在の main `7631dcc` は導入できない。
+- 通常は tag（`^0.1`）で導入し、`composer.lock` を commit する。未 release の commit を使う場合だけ `"dev-main#<監査済み SHA>"` と書く。
+  - 導入できるのは、ルートに `composer.json` がある commit だけである。PR #5 より前の main（`7631dcc` など）は導入できない。
   - `#<SHA>` で固定しても、Composer は依存や autoload の定義を branch の先頭から読む。将来それらを変えると食い違うため、恒久的には tag を使う。
 - deploy key は読み取り専用とし、token はこのリポジトリの読み取りだけに限定する。どちらも `composer.json` や lock、リポジトリに書かない。
 - **依存関係のすり替え対策**: `repositories` に上の設定を必ず書く。Composer 2 は、先に書いたリポジトリにある名前を Packagist で探さない。書き忘れると、Packagist に同名のパッケージが登録された場合にそちらが入り得る。この指定は利用者のルート定義でしか効かないため、導入手順に明記する。
@@ -155,6 +155,6 @@ php vendor/period/calendar-core/implementations/php/tests/run.php
 |---|---|
 | GitHub からの実際の導入（git の認証だけ） | 確認済み（2026-12-16、`b935889`）。`git` は既定設定で成功、`vcs` は既定設定で 404、`vcs` + `preferred-install: source` は成功。git の認証は HTTPS で代用し、実際の deploy key は使っていない |
 | GitHub からの実際の導入（token と zip） | 導入操作は未検証。zip の中身からの導入は Evaluator B が確認済み。最初の利用者を決めた後に確認する |
-| 最初の tag と版 `v0.1.0` | Owner の承認待ち |
+| 最初の tag と版 `v0.1.0` | 完了（2026-12-17）。実際の GitHub から `^0.1` で導入できることを A と B が確認した |
 | ライセンスと組織間の利用 | Owner の判断待ち |
 | Windows・32 bit | Windows は未検証。32 bit は `php-64bit` で拒否する |

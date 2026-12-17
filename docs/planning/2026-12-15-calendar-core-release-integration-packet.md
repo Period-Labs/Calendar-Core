@@ -6,7 +6,7 @@ slug: calendar-core-release-integration-packet
 type: planning.plan
 status: candidate
 created_at: 2026-12-15
-updated_at: 2026-12-16
+updated_at: 2026-12-17
 owners: [period-labs]
 relations:
   - {type: depends_on, target: implementation-language-and-distribution-decision}
@@ -18,7 +18,7 @@ relations:
 
 # Calendar Core release・利用者統合 packet（提案）
 
-状態: **提案（candidate）— Owner 判断待ち**。Executor labs-cal-A が Owner GO（[Issue #1 コメント 7714413868](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7714413868)）の指示で作成した。配布形態は R-a の方向で設計する指示を受け（[コメント 7721746061](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7721746061)）、具体化を [Composer 配布設計 ADR](../decisions/2026-12-16-composer-distribution-design-decision.md)（Draft）に分けた。Steps 1〜3 と ADR が異なる場合は ADR を優先する。本文書は、tag、release、配備、公開範囲の変更、既存アプリの変更のいずれも許可しない。
+状態: **提案（candidate）— Steps 1・2 は決定・実施済み、Steps 3〜5 は Owner 判断待ち**。Executor labs-cal-A が Owner GO（[Issue #1 コメント 7714413868](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7714413868)）の指示で作成した。配布形態は R-a の方向で設計する指示を受け（[コメント 7721746061](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7721746061)）、具体化を [Composer 配布設計 ADR](../decisions/2026-12-16-composer-distribution-design-decision.md)（採択済み）に分けた。Steps 1〜3 と ADR が異なる場合は ADR を優先する。本文書は、tag、release、配備、公開範囲の変更、既存アプリの変更のいずれも許可しない。
 
 ## Objective
 
@@ -53,9 +53,19 @@ main に統合した Calendar Core MVP（merge commit `7631dcc`、監査済み `
 | 検証 | main CI で 181 passed（PHP 8.1 / 8.2 / 8.3、tz `iana-2026f`）。PDM 9 文書 valid。独立監査 3 回、最終判定 ACCEPT |
 | リポジトリ | private。tag・release なし |
 
+### その後の決定（2026-12-17）
+
+上の表は作成時点の状態である。その後、次が決まった。
+
+| 項目 | 決定 |
+|---|---|
+| Step 1 配布形態 | R-a を採択し、[Composer 配布設計 ADR](../decisions/2026-12-16-composer-distribution-design-decision.md) のとおり main に統合した（`30ffba0`） |
+| Step 2 パッケージの版 | `v0.1.0` を private release した（Owner GO: [コメント 7773225688](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7773225688)、B の release 監査 ACCEPT: [コメント 7792160744](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7792160744)） |
+| Step 2 IO 契約の版 | `calendar-core-io/0.1` をリリース済みの契約として確定し、IO-V-01 を適用する（Owner GO: [コメント 7798192597](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7798192597)） |
+
 ## Steps
 
-以下はすべて提案であり、Owner の判断を待つ。
+Steps 1・2 は決定済みで、Steps 3〜5 は提案であり Owner の判断を待つ。
 
 ### 1. 配布形態
 
@@ -69,9 +79,9 @@ main に統合した Calendar Core MVP（merge commit `7631dcc`、監査済み `
 
 ### 2. 版
 
-- IO 契約は `calendar-core-io/0.1`（Draft）のまま据え置く。1.0 は IO-V-02 により「独立監査 + ベクトル凍結」を条件とする。凍結の前に下記 B 群を決める。
+- IO 契約は `calendar-core-io/0.1` を維持する。`v0.1.0` でリリース済みとなり、互換性を壊す変更は IO-V-01 により MAJOR になる。1.0 は IO-V-02 により「独立監査 + ベクトル凍結」を条件とする。凍結の前に下記 B 群を決める。
 - パッケージの版は IO 契約の版とは別に付ける（例: `v0.1.0`）。互換性は IO 契約の版で示す。
-- tag は Owner の承認後に付ける。本 packet では付けない。
+- tag は Owner の承認後に付ける。`v0.1.0` は承認を得て付けた。
 
 ### 3. tzdata（OQ-07）
 
@@ -93,14 +103,14 @@ main に統合した Calendar Core MVP（merge commit `7631dcc`、監査済み `
 | 群 | 項目 | 理由 |
 |---|---|---|
 | A: 最初の利用者統合の前 | OQ-09（将来日時の保存形式の推奨）、OQ-07（上記 3 のとおり現状維持で可） | 利用者が保存形式を決める前に、推奨を示す必要がある |
-| B: 1.0（ベクトル凍結）の前 | OQ-10（飛ばされた日付の出現）、OQ-12（`2.0` の扱い）、OQ-13（旧リンク名の受理）、OQ-14（fold 日の窓）、OQ-15（走査上限の起点）、I1（値域上端の展開の成否） | 結果や成否が変わる意味論の変更であり、凍結後は MAJOR になる。OQ-15 と I1 は CC-X-08 の実装間一致に関わる。OQ-13・OQ-15 は初版で C 群としたが、同じ要求の成否が変わるため B 群に改めた |
+| B: 1.0（ベクトル凍結）の前 | OQ-10（飛ばされた日付の出現）、OQ-12（`2.0` の扱い）、OQ-13（旧リンク名の受理）、OQ-14（fold 日の窓）、OQ-15（走査上限の起点）、I1（値域上端の展開の成否） | 結果や成否が変わる意味論の変更である。`0.1` がリリース済みになったため、ベクトルの凍結前でも IO-V-01 により MAJOR になり、`0.1` の改訂や `0.2` では変えられない。採用する場合は 1.0 以降に含める。OQ-15 と I1 は CC-X-08 の実装間一致に関わる。OQ-13・OQ-15 は初版で C 群としたが、同じ要求の成否が変わるため B 群に改めた |
 | C: 将来拡張（MINOR 追加で対応可） | OQ-01、02、03、04、05、06、08、11 | 既存の結果を変えずに追加できる。具体的な需要を待つ |
 
 I1 は Owner の指示に従い、OQ 表には追加せず別途追跡している（B の ACCEPT 判定、[Issue #1 コメント 7690177080](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7690177080) の「情報」節）。
 
 ## Dependencies
 
-- Owner: 配布設計 ADR の採否、最初の tag、ライセンス、A 群・B 群の採否と優先度
+- Owner: ライセンスと組織間の利用、Steps 3・4 の採否、A 群・B 群の採否と優先度（配布設計 ADR と最初の tag は決定済み）
 - Planner: 上記の判断を受けた Work Order の発行
 - Evaluator B: merge 証跡の検証（Owner GO による別作業）
 

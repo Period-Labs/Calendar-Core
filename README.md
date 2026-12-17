@@ -1,6 +1,6 @@
 # Calendar Core
 
-Status: Design initiation — 2026-12-11
+Status: first private release [`v0.1.0`](https://github.com/Period-Labs/Calendar-Core/releases/tag/v0.1.0) — 2026-12-17. IO contract `calendar-core-io/0.1` is released; changes to it follow IO-V-01.
 
 ## Purpose
 
@@ -39,7 +39,7 @@ Current deliverables (WO-20261211-001):
 | Use case comparison, MVP plan | [docs/planning/](https://github.com/Period-Labs/Calendar-Core/tree/main/docs/planning) (repository only) |
 | Verification plan | [docs/quality/calendar-core-test-plan.md](https://github.com/Period-Labs/Calendar-Core/blob/main/docs/quality/calendar-core-test-plan.md) (repository only) |
 | Core Implementation (PHP reference) | [implementations/php/](implementations/php/) — `php implementations/php/tests/run.php` |
-| Composer package (private, unreleased) | [composer.json](composer.json) — [usage](implementations/php/README.md#composer) |
+| Composer package (private, `v0.1.0`) | [composer.json](composer.json) — [usage](implementations/php/README.md#composer) |
 | Application example | [examples/booking-cli/](examples/booking-cli/) |
 
 Repository references (read-only):

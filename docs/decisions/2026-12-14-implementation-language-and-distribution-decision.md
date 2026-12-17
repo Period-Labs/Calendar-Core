@@ -6,7 +6,7 @@ slug: implementation-language-and-distribution-decision
 type: architecture.decision
 status: active
 created_at: 2026-12-14
-updated_at: 2026-12-15
+updated_at: 2026-12-17
 owners: [period-labs]
 relations:
   - {type: depends_on, target: core-idea-implementation-separation-decision}
@@ -17,7 +17,7 @@ relations:
 
 状態: **採択（Active）** — Owner GO（[Issue #1 コメント 7714413868](https://github.com/Period-Labs/Calendar-Core/issues/1#issuecomment-7714413868)、2026-12-15 06:25 JST）により案 E を採択した。言語非依存の仕様・IO 契約・テストベクトルを正本とし、PHP を参照実装とする。PR #3（監査済み `2974923`、Evaluator B ACCEPT）を merge commit `7631dcc` で main に統合した。
 
-配布形態のうち正式 release の形（Consequences の composer.json 配置 / subtree split）、tag、公開範囲の変更は本採択に含まない。[release・利用者統合 packet](../planning/2026-12-15-calendar-core-release-integration-packet.md) で提案し、Owner の判断を待つ。
+配布形態のうち正式 release の形（Consequences の composer.json 配置 / subtree split）と tag は本採択に含まず、後に [Composer 配布設計 ADR](2026-12-16-composer-distribution-design-decision.md) で決めた（ルートの `composer.json`、`v0.1.0`）。公開範囲の変更は承認されていない。
 
 ## Context
 

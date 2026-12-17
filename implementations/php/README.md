@@ -29,7 +29,7 @@ Without Composer, `require 'autoload.php'`.
 
 ## Composer
 
-The package `period/calendar-core` is defined by the `composer.json` at the repository root (private, no release yet).
+The package `period/calendar-core` is defined by the `composer.json` at the repository root (private; first release [`v0.1.0`](https://github.com/Period-Labs/Calendar-Core/releases/tag/v0.1.0)).
 Consumers need the repository entry in their own root `composer.json`; without it Composer would look the name up on Packagist.
 
 The entry depends on how the consumer authenticates to GitHub.
@@ -40,7 +40,7 @@ copy also contains the files left out of the archive (project records under `doc
 ```json
 {
   "repositories": [{"type": "git", "url": "git@github.com:Period-Labs/Calendar-Core.git"}],
-  "require": {"period/calendar-core": "dev-main#<audited commit>"}
+  "require": {"period/calendar-core": "^0.1"}
 }
 ```
 
@@ -52,7 +52,7 @@ environment, never in a committed file: `COMPOSER_AUTH='{"github-oauth":{"github
 ```json
 {
   "repositories": [{"type": "vcs", "url": "https://github.com/Period-Labs/Calendar-Core.git"}],
-  "require": {"period/calendar-core": "dev-main#<audited commit>"}
+  "require": {"period/calendar-core": "^0.1"}
 }
 ```
 
@@ -62,5 +62,5 @@ After installing, run the conformance suite on the target machine and keep its l
 php vendor/period/calendar-core/implementations/php/tests/run.php
 ```
 
-Design and acceptance criteria: [Composer distribution design](https://github.com/Period-Labs/Calendar-Core/blob/main/docs/decisions/2026-12-16-composer-distribution-design-decision.md) (draft, repository only).
+Design and acceptance criteria: [Composer distribution design](https://github.com/Period-Labs/Calendar-Core/blob/main/docs/decisions/2026-12-16-composer-distribution-design-decision.md) (repository only).
 Acceptance test: `bash implementations/php/tests/package/consumer-install.sh` (needs Composer 2 and git; tests the committed state).
