@@ -22,7 +22,12 @@ jobs:
           tools: composer:v2
       - name: Lint
         run: find implementations/php examples/booking-cli -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
-      - name: Conformance vectors, unit/property tests, examples
+      - name: Conformance vectors, unit/property tests
         run: php implementations/php/tests/run.php
       - name: Composer distribution, clean consumer install
         run: bash implementations/php/tests/package/consumer-install.sh
+      - name: Booking example, with Prime Kit from Packagist
+        working-directory: examples/booking-cli
+        run: |
+          composer install --no-interaction --no-progress
+          php check.php

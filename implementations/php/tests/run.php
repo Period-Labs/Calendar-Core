@@ -78,18 +78,6 @@ foreach (glob(__DIR__ . '/Unit/*.php') as $file) {
     }
 }
 
-// 3. Runnable examples: output must match the committed expected output.
-foreach (glob($root . '/examples/*/expected/*.json') as $expectedFile) {
-    $exampleDir = dirname($expectedFile, 2);
-    $input = $exampleDir . '/input/' . basename($expectedFile);
-    $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($exampleDir . '/app.php') . ' ' . escapeshellarg($input);
-    exec($cmd, $lines, $status);
-    $actual = json_decode(implode("\n", $lines), true);
-    $expected = json_decode((string) file_get_contents($expectedFile), true);
-    $record('example ' . basename($exampleDir) . '/' . basename($expectedFile), $status === 0 && canonical($actual) === canonical($expected) ? null : "exit $status, output: " . implode("\n", $lines));
-    $lines = [];
-}
-
 echo implode("\n", $failures), $failures ? "\n" : '';
 printf("%d passed, %d failed (PHP %s, tz %s)\n", $passed, count($failures), PHP_VERSION, $zones->dataVersion());
 exit($failures ? 1 : 0);

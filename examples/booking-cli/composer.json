@@ -1,0 +1,7 @@
+{
+    "description": "Example application of Calendar Core. Not part of the Core, which requires no package.",
+    "require": {
+        "php": ">=8.1",
+        "period/prime-kit": "0.2.0"
+    }
+}
