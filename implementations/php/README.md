@@ -4,7 +4,7 @@ One realization of the Core Idea (`docs/spec/`, IO contract `calendar-core-io/0.
 PHP 8.1+, no runtime dependencies, Composer optional.
 
 ```sh
-php tests/run.php            # conformance vectors + unit/property tests + example goldens
+php tests/run.php            # conformance vectors + unit/property tests
 php tests/run.php --verbose  # list every case
 echo '{"contract":"calendar-core-io/0.1","operation":"week.range","input":{"date":"2026-12-16","first_day":"MO"}}' | bin/calendar-core
 ```

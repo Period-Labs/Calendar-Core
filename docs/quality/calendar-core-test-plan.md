@@ -90,7 +90,7 @@ relations:
 | IO-06 数値の厳密性 | recurrence/count-must-be-an-integer, interval-must-not-be-fractional, days-must-be-an-integer, max-occurrences-must-be-an-integer, availability/max-slots-must-be-an-integer |
 | ST-11 tzdata 版の証跡 | AuditRegressionTest::F10（`iana-YYYYx` 形式）、ランナー最終行・CI ログ |
 | ST-* RRULE 部分集合 | adapter-icalendar/*（範囲外は `unsupported`、黙って捨てない） |
-| 分離（Application は IO 契約のみ使用） | examples/booking-cli golden 2 件 |
+| 分離（Application は IO 契約のみ使用） | examples/booking-cli の `check.php`（golden 2 件、拒否 2 件） |
 
 ### Composer 配布の受入試験
 
@@ -117,10 +117,10 @@ round 2（Issue #1、REVISE、N1〜N3、N4 は任意）の指摘はベクトル 
 
 ## Evidence
 
-- CI: `.github/workflows/calendar-core-php.yml`（PHP 8.1〜8.5、lint + `tests/run.php` + Composer 配布の受入試験）。
+- CI: `.github/workflows/calendar-core-php.yml`（PHP 8.1〜8.5、lint + `tests/run.php` + Composer 配布の受入試験 + 実行例の `check.php`）。実行例だけが Packagist から Prime Kit を取得する。Core のテストは他のパッケージを必要としない。
 - ローカル実行結果は PR 本文と Issue #1 の完了報告に、PHP 版・tzdata 識別子・件数とともに記録する。
 - 文書: PDM toolchain（Period-Labs/Project-Documentation-Model）の `pdm validate` で本 PR の PDM 文書 9 件が valid。
-- 実行例の期待出力 `examples/booking-cli/expected/*.json` は手計算でレビュー済み（README に根拠）。
+- 実行例の期待出力 `examples/booking-cli/expected/*.json` は手計算でレビュー済み（README に根拠）。2026-12-30 に設定を店と担当者の差分に分けた際、既存の担当者分の空き枠・二重予約・週は変わっていない（差は項目の置き場所と担当者名だけ）。
 
 ## Acceptance Criteria
 

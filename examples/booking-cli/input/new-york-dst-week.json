@@ -1,6 +1,5 @@
 {
-  "practitioner": {
-    "name": "Example Night Desk (fictional)",
+  "shop_settings": {
     "timezone": "America/New_York",
     "hours": {
       "SU": [["01:00", "04:00"]],
@@ -9,6 +8,9 @@
     "service_minutes": 60,
     "buffer_minutes": 0,
     "slot_interval_minutes": 60
+  },
+  "practitioners": {
+    "night-desk": {"name": "Example Night Desk (fictional)"}
   },
   "bookings": [],
   "closed_dates": [],

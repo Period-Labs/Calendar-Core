@@ -6,7 +6,7 @@ slug: prime-kit-adoption-decision
 type: architecture.decision
 status: draft
 created_at: 2026-12-14
-updated_at: 2026-12-14
+updated_at: 2026-12-30
 owners: [period-labs]
 relations:
   - {type: related_to, target: implementation-language-and-distribution-decision}
@@ -14,7 +14,7 @@ relations:
 
 # ADR: Prime Kit の採用判断
 
-状態: **提案（Draft）**
+状態: **提案（Draft）** — 2026-12-30 に再評価を追記（末尾）。Core に入れない判断は変わらない。
 
 ## Context
 
@@ -45,3 +45,17 @@ relations:
 
 - 再評価の契機: (a) Prime Kit の release・ライセンス確定・独立監査完了、(b) Calendar Core を利用する Application で業務既定値の入れ子合成が必要になったとき。
 - 再評価時も Core Implementation への導入は「Core Idea 上の必要」が示された場合に限る。
+
+## 再評価（2026-12-30）
+
+契機は上の (a)。Prime Kit 0.2.0 が、MIT ライセンス、独立監査 ACCEPT、Packagist での公開を満たした。
+
+| 対象 | 判断 |
+|---|---|
+| Core の仕様・IO 契約・PHP 参照実装 | 採用しない（変更なし）。依存ゼロを維持する |
+| 実行例 `examples/booking-cli` | `Settings::compose` を採用する。Decision 2 の「現時点では使用しない」を置き換える |
+
+- **理由:** 複数の担当者がいる店では、店の設定と担当者ごとの差分を合成する必要がある。合成は Application の関心で（Assessment の表）、Core には完成した値だけを渡す。Core が Kit を必要としてはならず、実行例は使ってよい、という原則にも合う。
+- **`ArgsResolver` ではなく `Settings::compose` を使う理由:** `ArgsResolver` は null で上書きし、種類の違う値にも黙って置き換える。書いていない項目で店の設定が消えるため、この用途に合わない。
+- **影響:** 実行例の実行には Composer が要る。そのため、実行例の検査を Core のテスト（`run.php`）から実行例自身の `check.php` に移した。Core のテストと配布の受入試験は、これまでどおり他のパッケージなしで通る。
+- **PR #2 の pilot:** `ArgsResolver` の試用が目的で、役割はこの実行例に移る。閉じるかどうかは Owner が決める。
