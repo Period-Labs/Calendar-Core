@@ -27,10 +27,10 @@ $input = json_decode((string) file_get_contents(__DIR__ . '/input/tokyo-year-end
 $wrongKind = $input;
 $wrongKind['practitioners']['b']['settings']['hours']['TU'] = 'closed';
 $unknown = $input;
-$unknown['bookings'][0]['practitioner'] = 'c';
+$unknown['bookings'][0]['practitioner'] = 'nobody';
 foreach ([
     'a setting of the wrong kind is refused and named' => [$wrongKind, 'settings of practitioner b: Cannot write a value over a list at "hours.TU".'],
-    'a booking of an unknown practitioner is refused' => [$unknown, 'booking bk-1001 belongs to an unknown practitioner: c'],
+    'a booking of an unknown practitioner is refused' => [$unknown, 'booking bk-1001 belongs to an unknown practitioner: nobody'],
 ] as $name => [$bad, $message]) {
     file_put_contents($file = tempnam(sys_get_temp_dir(), 'in'), json_encode($bad));
     [$status, $output, $error] = $run($file);
