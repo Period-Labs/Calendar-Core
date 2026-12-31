@@ -26,6 +26,10 @@
         "service_minutes": null,
         "buffer_minutes": 0
       }
+    },
+    "c": {
+      "name": "Practitioner C (fictional)",
+      "settings": {"timezone": "America/New_York"}
     }
   },
   "bookings": [

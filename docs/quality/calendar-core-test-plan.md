@@ -19,16 +19,17 @@ relations:
 
 - Core Idea への適合（言語非依存ベクトル）: すべての実装に適用
 - 参照実装（PHP）の単体・性質テスト、プロセス入口
-- Application 実行例の回帰（golden）
+- Application 実行例の回帰（golden と拒否。Core のテストとは別に実行例自身の `check.php` で行う）
 - 対象外: 性能・負荷、既存アプリとの結合（別 Work Order）
 
 検証レイヤ（PDM verification-and-evidence の区分）: Static（lint）/ Unit（単体・性質）/ Integration（IO 契約経由のベクトル、stdin/stdout、実行例）。Human E2E は MVP では不要（UI なし）。
 
 ## Preconditions
 
-- PHP 8.1 以上（CI は 8.1〜8.5）。Composer は配布の受入試験だけで使う。
+- PHP 8.1 以上（CI は 8.1〜8.5）。Composer は配布の受入試験と実行例の検査だけで使う。
 - IANA tzdata（PHP 同梱または OS 提供）。ベクトルは 2026 年時点の規則を前提とし、`tzdata_sensitive: true` の suite は tzdata 改定で期待値が変わりうる。
 - 実行: `php implementations/php/tests/run.php`（`--verbose` で全件表示）
+- 実行例: `examples/booking-cli` で `composer install` の後に `php check.php`
 
 ## Cases
 

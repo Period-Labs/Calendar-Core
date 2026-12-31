@@ -54,6 +54,8 @@ What the inputs demonstrate (all names fictional):
   including the after-midnight part of Wednesday's window, so only the 23:00 evening slot remains.
 - `tokyo-year-end`, practitioner B: same shop, no Tuesday, no buffer. On Wednesday `bk-1004` starts at 11:00 and the
   slot 10:00–11:00 stays free. With the shop's 15 minutes it would not.
+- `tokyo-year-end`, practitioner C: same shop hours, but in New York. 10:00 there is 15:00 UTC, and the closure dates
+  are the days in New York.
 - `new-york-dst-week`: on 2026-03-08 the window 01:00–04:00 is only 2 h elapsed, so the hourly slots are 01:00 and 03:00 local.
   The practitioner writes no settings and gets the shop's.
 
